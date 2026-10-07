@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  nexgen-traffic:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nexgen_traffic_app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - LOG_LEVEL=INFO
+      - SUPABASE_URL=${SUPABASE_URL:-https://dggxhpnyvhildunxrebo.supabase.co}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
+      - JWT_SECRET=${JWT_SECRET:-nexgen-production-secret-key-traffic-safety}
+      - AGENT_MODEL=gpt-4o-mini
+    volumes:
+      - nexgen_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/signals').read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+volumes:
+  nexgen_data:

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control Room | NexGen Traffic Management Center</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/control_room.css">
+</head>
+<body class="control-room-theme">
+
+  <!-- Header -->
+  <header class="app-header ops-header">
+    <div class="brand-section">
+      <div class="brand-icon" style="background:#2563eb;">🚦</div>
+      <div class="brand-info">
+        <h1>Traffic Management Center (TMC) <span class="role-badge ops-badge">Control Operator</span></h1>
+        <div class="brand-subtitle">Nagpur Smart City & Municipal Corporation (NMC) &bull; Traffic Command Center</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="ws-status-badge" class="role-badge" style="background:#dbeafe; color:#1e40af;">
+        <span class="live-indicator"></span> GRID SIMULATOR ONLINE
+      </div>
+      <a href="/" class="btn btn-secondary btn-sm">Portal</a>
+      <a href="/login" class="btn btn-secondary btn-sm" onclick="clearAuth()">Exit</a>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- Metrics Row -->
+    <div class="grid-3" style="margin-bottom: 1.5rem;">
+      <div class="card" style="padding:1rem;">
+        <div style="font-size:0.75rem; color:#64748b; font-weight:700;">CONNECTED INTERSECTIONS</div>
+        <div id="stat-signals-count" style="font-size:1.75rem; font-weight:800; color:#2563eb; font-family:var(--font-mono);">5</div>
+        <div style="font-size:0.75rem; color:#10b981;">● 100% Signal Actuation Telemetry</div>
+      </div>
+
+      <div class="card" style="padding:1rem;">
+        <div style="font-size:0.75rem; color:#64748b; font-weight:700;">ACTIVE EMERGENCY RUNS</div>
+        <div id="stat-active-trips" style="font-size:1.75rem; font-weight:800; color:#e11d48; font-family:var(--font-mono);">-</div>
+        <div style="font-size:0.75rem; color:#64748b;">GPS Corridor Preemption Ready</div>
+      </div>
+
+      <div class="card" style="padding:1rem;">
+        <div style="font-size:0.75rem; color:#64748b; font-weight:700;">PREEMPTION CORRIDORS</div>
+        <div id="stat-corridors" style="font-size:1.75rem; font-weight:800; color:#10b981; font-family:var(--font-mono);">0</div>
+        <div style="font-size:0.75rem; color:#64748b;">Emergency Waves in Effect</div>
+      </div>
+    </div>
+
+    <!-- Master Wave Override Box -->
+    <div class="master-corridor-box">
+      <div>
+        <h3 style="font-size:1.05rem; font-weight:800; color:#1e3a8a;">⚡ Master Corridor Preemption Control</h3>
+        <p style="font-size:0.8rem; color:#475569;" id="master-corridor-status">
+          STATUS: <strong>NORMAL AUTO TIMING</strong> &bull; Conflict detector: Clear
+        </p>
+      </div>
+      <button class="btn btn-primary" id="btn-master-corridor" style="background:#2563eb;" onclick="toggleMasterCorridor()">
+        FORCE GREEN WAVE CORRIDOR
+      </button>
+    </div>
+
+    <div class="ops-grid">
+
+      <!-- Left Column: Map -->
+      <div>
+        <div class="ops-card">
+          <div class="card-header">
+            <h2 class="card-title">🗺️ Nagpur City Signal Network Grid</h2>
+            <div style="font-size:0.8rem; color:#10b981; font-weight:700;">● OpenStreetMap (24/7 Live &bull; Zero API Key)</div>
+          </div>
+          <div id="ops-map" style="height: 540px; border-radius: var(--radius-md); border:1px solid #cbd5e1;"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: Intersection Switchboard -->
+      <div>
+        <div class="ops-card">
+          <div class="card-header">
+            <h2 class="card-title">🎛️ Signal Switchboard</h2>
+            <button class="btn btn-secondary btn-sm" onclick="loadSignals()">🔄 Sync</button>
+          </div>
+          <div id="signals-switchboard">
+            <div style="text-align:center; color:#94a3b8; padding:2rem;">Loading city grid signals...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/control_room.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register Account | NexGen Emergency Traffic Coordination</title>
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/auth.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth-container" style="max-width: 540px;">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo" style="background: linear-gradient(135deg, #059669, #10b981);">REG</div>
+        <h2 class="auth-title">Official Agency Registration</h2>
+        <p class="auth-desc">Request authorized role credentials on the NexGen Network</p>
+      </div>
+
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); padding: 0.85rem; margin-bottom: 1.5rem; font-size: 0.8rem; color: #166534; display: flex; gap: 0.5rem; align-items: center;">
+        <span style="font-size: 1.1rem;">ℹ️</span>
+        <div><strong>Notice:</strong> All new registrations enter a <strong>PENDING</strong> verification state. You must be reviewed by a System Administrator prior to accessing live signals or telemetry.</div>
+      </div>
+
+      <form id="register-form">
+        <div class="form-group">
+          <label class="form-label" for="full_name">Full Name & Title</label>
+          <input type="text" id="full_name" class="form-input" placeholder="e.g. Captain Marcus Vance, EMT-P" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Official Work Email</label>
+          <input type="email" id="email" class="form-input" placeholder="e.g. m.vance@cityems.gov" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Create Password (min. 8 characters)</label>
+          <input type="password" id="password" class="form-input" placeholder="••••••••" minlength="6" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="role">Requested Operational Role</label>
+          <select id="role" class="form-select" required>
+            <option value="EMERGENCY_VEHICLE_USER">🚑 Emergency Vehicle User (Ambulance / Medic)</option>
+            <option value="HOSPITAL_STAFF">🏥 Hospital Staff (Emergency Room / Triage)</option>
+            <option value="TRAFFIC_CONTROL_OPERATOR">🚦 Traffic Control Operator (Operations Center)</option>
+            <option value="FIELD_OFFICER">👮 Field Officer (Police / Traffic Patrol)</option>
+          </select>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 1.25rem;">
+          <div>
+            <label class="form-label" for="organization">Organization / Agency</label>
+            <input type="text" id="organization" class="form-input" placeholder="e.g. 108 Maharashtra EMS (Nagpur)" required>
+          </div>
+          <div>
+            <label class="form-label" for="badge_number">Badge / License ID</label>
+            <input type="text" id="badge_number" class="form-input" placeholder="e.g. EMS-4091" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Agency Verification Credentials</label>
+          <div style="border: 2px dashed #cbd5e1; border-radius: var(--radius-md); padding: 1rem; text-align: center; background: #f8fafc; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer;" onclick="document.getElementById('doc-file').click()">
+            <span style="font-size: 1.5rem; display: block; margin-bottom: 0.25rem;">📄</span>
+            <span>Click or drag official ID / agency letter to attach</span>
+            <input type="file" id="doc-file" style="display:none;" onchange="document.getElementById('file-name-preview').innerText = this.files[0]?.name || ''">
+            <div id="file-name-preview" style="color: #2563eb; font-weight: 600; margin-top: 0.25rem;"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="btn-submit" style="background: #059669;">
+          Submit Application for Approval
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.25rem; font-size: 0.85rem; color: var(--text-secondary);">
+        Already have an approved account? <a href="/login" style="color: #059669; font-weight: 600; text-decoration: none;">Sign In</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const full_name = document.getElementById('full_name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const role = document.getElementById('role').value;
+      const organization = document.getElementById('organization').value.trim();
+      const badge_number = document.getElementById('badge_number').value.trim();
+      const btn = document.getElementById('btn-submit');
+
+      try {
+        btn.disabled = true;
+        btn.innerText = 'Submitting Application...';
+
+        const res = await apiRequest('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            full_name,
+            email,
+            password,
+            role,
+            organization,
+            badge_number,
+          })
+        });
+
+        if (res && res.status === 'ok') {
+          showToast('Registration submitted! Redirecting to login...', 'success');
+          setTimeout(() => {
+            window.location.href = '/login';
+          }, 1500);
+        }
+      } catch (err) {
+        // Handled by apiRequest
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Submit Application for Approval';
+      }
+    });
+  </script>
+</body>
+</html>

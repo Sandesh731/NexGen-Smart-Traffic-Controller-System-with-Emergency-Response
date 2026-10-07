@@ -1,0 +1,72 @@
+/* Dedicated Officer Interface - Tactical Daylight Amber Palette */
+
+:root {
+  --off-bg: #fffbeb;
+  --off-card: #ffffff;
+  --off-primary: #d97706;
+  --off-primary-hover: #b45309;
+  --off-primary-light: #fef3c7;
+  --off-navy: #1e293b;
+  --off-border: #fde68a;
+  --off-text-main: #0f172a;
+  --off-text-muted: #64748b;
+}
+
+body.officer-theme {
+  background-color: var(--off-bg);
+  color: var(--off-text-main);
+}
+
+.off-header {
+  border-bottom: 2px solid #fcd34d;
+  background: #ffffff;
+}
+
+.off-badge {
+  background: var(--off-primary-light);
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.off-card {
+  background: var(--off-card);
+  border: 1px solid var(--off-border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.05);
+}
+
+.tactical-box {
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.btn-tactical {
+  background: var(--off-primary);
+  color: #ffffff;
+  padding: 0.65rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-tactical:hover {
+  background: var(--off-primary-hover);
+}
+
+.proximity-radar-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  margin-bottom: 0.65rem;
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Emergency Dashboard | NexGen Triage</title>
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/hospital.css">
+</head>
+<body class="hospital-theme">
+
+  <!-- Header -->
+  <header class="app-header hosp-header">
+    <div class="brand-section">
+      <div class="brand-icon" style="background:#0284c7;">🏥</div>
+      <div class="brand-info">
+        <h1>GMC Hospital Nagpur Emergency Intake <span class="role-badge hosp-badge">Hospital Staff</span></h1>
+        <div class="brand-subtitle">Apex Trauma Center &bull; Medical Square Critical Care Intake</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="ws-status-badge" class="role-badge" style="background:#e0f2fe; color:#0369a1;">
+        <span class="live-indicator"></span> LIVE TELEMETRY
+      </div>
+      <div class="role-badge" style="background:#ecfdf5; color:#065f46;">
+        STATUS: RECEIVING
+      </div>
+      <a href="/" class="btn btn-secondary btn-sm">Portal</a>
+      <a href="/login" class="btn btn-secondary btn-sm" onclick="clearAuth()">Exit</a>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- Top Alert Banner for Approaching Patient -->
+    <div class="incoming-alert-banner" id="top-alert-banner" style="display:none;">
+      <div style="display:flex; align-items:center; gap:1.25rem;">
+        <div style="font-size:2.5rem;">🚨</div>
+        <div>
+          <div style="font-size:0.8rem; font-weight:800; color:#0369a1; text-transform:uppercase; letter-spacing:0.05em;">
+            HIGH PRIORITY INBOUND AMBULANCE
+          </div>
+          <div style="font-size:1.35rem; font-weight:800; color:#0f172a;">
+            Unit <span id="alert-unit-code">MEDIC-1</span> &bull; <span id="alert-triage-type" style="color:#e11d48;">TRAUMA</span>
+          </div>
+          <div style="font-size:0.85rem; color:#475569;">
+            Emergency Green Wave Corridor is Active. Distance: <span id="alert-dist">3.2 km</span>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.8rem; color:#64748b; font-weight:700;">INCOMING ETA</div>
+        <div class="eta-big" id="alert-eta">6 min</div>
+      </div>
+    </div>
+
+    <!-- Bed & Resource Availability Cards -->
+    <div class="grid-3" style="margin-bottom: 1.5rem;">
+      <div class="bed-stat-box" style="border-top-color:#0284c7;">
+        <div style="font-size:0.8rem; font-weight:700; color:#64748b;">AVAILABLE ER BEDS</div>
+        <div class="bed-stat-num" id="avail-beds-num" style="color:#0284c7;">14</div>
+        <div style="font-size:0.75rem; color:#94a3b8; margin-top:0.25rem;">Total Capacity: <span id="total-beds-num">48</span></div>
+      </div>
+
+      <div class="bed-stat-box" style="border-top-color:#e11d48;">
+        <div style="font-size:0.8rem; font-weight:700; color:#64748b;">ICU CRITICAL BEDS</div>
+        <div class="bed-stat-num" id="icu-beds-num" style="color:#e11d48;">5</div>
+        <div style="font-size:0.75rem; color:#94a3b8; margin-top:0.25rem;">Ventilators on Standby</div>
+      </div>
+
+      <div class="bed-stat-box" style="border-top-color:#10b981;">
+        <div style="font-size:0.8rem; font-weight:700; color:#64748b;">RESUSCITATION BAYS</div>
+        <div class="bed-stat-num" style="color:#10b981;">2 / 2</div>
+        <div style="font-size:0.75rem; color:#94a3b8; margin-top:0.25rem;">Bays 1 &amp; 2 Operational</div>
+      </div>
+    </div>
+
+    <!-- Incoming Ambulances Board -->
+    <div class="hosp-card">
+      <div class="card-header">
+        <h2 class="card-title">🚑 Live Inbound Emergency Transports</h2>
+        <button class="btn btn-secondary btn-sm" onclick="loadIncoming()">🔄 Refresh Board</button>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="ambulance-table">
+          <thead>
+            <tr>
+              <th>Vehicle Code</th>
+              <th>Triage Severity</th>
+              <th>Live ETA</th>
+              <th>Distance</th>
+              <th>Assigned Bay</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="incoming-list-body">
+            <tr>
+              <td colspan="6" style="text-align:center; padding: 2rem; color:#94a3b8;">
+                Loading inbound transports...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Trauma Protocol Checklist -->
+    <div class="hosp-card" style="margin-top: 1.5rem;">
+      <div class="card-header">
+        <h2 class="card-title">📋 Pre-Arrival Hospital Triage Readiness Checklist</h2>
+      </div>
+      <div class="grid-3" style="font-size:0.85rem;">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:1rem;">
+          <label style="display:flex; align-items:center; gap:0.5rem; font-weight:600; cursor:pointer;">
+            <input type="checkbox" checked> Trauma Surgeon On-Deck
+          </label>
+          <div style="font-size:0.75rem; color:#64748b; margin-top:0.35rem;">Dr. Miller paged &bull; Bay 1 ready</div>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:1rem;">
+          <label style="display:flex; align-items:center; gap:0.5rem; font-weight:600; cursor:pointer;">
+            <input type="checkbox" checked> Blood Bank O-Negative Reserved
+          </label>
+          <div style="font-size:0.75rem; color:#64748b; margin-top:0.35rem;">4 units cross-matched on standby</div>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:1rem;">
+          <label style="display:flex; align-items:center; gap:0.5rem; font-weight:600; cursor:pointer;">
+            <input type="checkbox" checked> CT Scanner Cleared &bull; Priority 1
+          </label>
+          <div style="font-size:0.75rem; color:#64748b; margin-top:0.35rem;">Radiology team standing by</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/hospital.js"></script>
+</body>
+</html>

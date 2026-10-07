@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ambulance Cockpit | NexGen Emergency Response</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/ambulance.css">
+</head>
+<body class="ambulance-theme">
+
+  <!-- Header -->
+  <header class="app-header amb-header">
+    <div class="brand-section">
+      <div class="brand-icon" style="background:#e11d48;">🚑</div>
+      <div class="brand-info">
+        <h1>MEDIC-1 Cockpit <span class="role-badge amb-badge">Ambulance Crew</span></h1>
+        <div class="brand-subtitle">108 Maharashtra EMS (Nagpur Division) &bull; Unit MH-31-EM-108</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="ws-status-badge" class="role-badge" style="background:#f1f5f9; color:#64748b;">
+        <span class="live-indicator"></span> CONNECTING...
+      </div>
+      <button class="siren-beacon" id="btn-siren" onclick="toggleSiren()">
+        🚨 SIRENS MUTED
+      </button>
+      <a href="/" class="btn btn-secondary btn-sm">Portal</a>
+      <a href="/login" class="btn btn-secondary btn-sm" onclick="clearAuth()">Exit</a>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="cockpit-grid">
+
+      <!-- Left Column: Cockpit Telemetry & Controls -->
+      <div>
+        <!-- Live Speed Gauge -->
+        <div class="speed-meter-box">
+          <div class="speed-value" id="speed-num">58</div>
+          <div class="speed-unit">KM / H &bull; ACTIVE RUN TELEMETRY</div>
+          <div style="font-size:0.75rem; color:#64748b; margin-top:0.35rem;">
+            GPS High Precision &bull; Accuracy: 2.8m &bull; Heading: 184&deg;
+          </div>
+        </div>
+
+        <!-- Start New Run Panel -->
+        <div class="amb-card" id="new-run-panel">
+          <div class="card-header">
+            <h2 class="card-title">🚨 Initiate Emergency Run</h2>
+          </div>
+          <div style="margin-bottom: 1.25rem;">
+            <label class="form-label" for="emergency-type">Emergency Triage Category</label>
+            <select id="emergency-type" class="form-select" style="font-weight: 600;">
+              <option value="CARDIAC">🫀 CODE RED: Cardiac Arrest / STEMI</option>
+              <option value="TRAUMA" selected>🩸 CODE RED: Multi-System Trauma</option>
+              <option value="STROKE">🧠 CODE YELLOW: Acute Ischemic Stroke</option>
+              <option value="RESPIRATORY">🫁 CODE YELLOW: Severe Respiratory Distress</option>
+              <option value="CRITICAL">⚠️ CODE RED: Mass Casualty Critical</option>
+            </select>
+          </div>
+          <div style="margin-bottom: 1.5rem;">
+            <label class="form-label">Destination Facility</label>
+            <div style="padding:0.75rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); font-size:0.875rem;">
+              <strong>🏥 GMC Hospital & Apex Trauma Center, Nagpur</strong>
+              <div style="font-size:0.75rem; color:#64748b;">Medical Square Gate &bull; Distance: ~3.8 km &bull; Est. 6 min</div>
+            </div>
+          </div>
+          <button class="btn btn-emergency-corridor" onclick="startNewRun()">
+            START RUN &amp; ENGAGE ROUTE
+          </button>
+        </div>
+
+        <!-- Active Run Controls Panel -->
+        <div class="amb-card" id="active-run-panel" style="display:none;">
+          <div class="card-header">
+            <h2 class="card-title">🚨 Active Priority Run: <span id="trip-code-display" style="color:#e11d48;">-</span></h2>
+          </div>
+          <div class="grid-2" style="margin-bottom: 1.25rem;">
+            <div style="background:#fff1f2; border:1px solid #fecdd3; padding:0.75rem; border-radius:var(--radius-md); text-align:center;">
+              <div style="font-size:0.75rem; color:#9f1239; font-weight:700;">ESTIMATED ARRIVAL</div>
+              <div id="eta-display" style="font-size:1.5rem; font-weight:800; color:#e11d48; font-family:var(--font-mono);">6 min</div>
+            </div>
+            <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:0.75rem; border-radius:var(--radius-md); text-align:center;">
+              <div style="font-size:0.75rem; color:#166534; font-weight:700;">REMAINING DISTANCE</div>
+              <div id="dist-display" style="font-size:1.5rem; font-weight:800; color:#16a34a; font-family:var(--font-mono);">3.2 km</div>
+            </div>
+          </div>
+
+          <!-- Big Emergency Wave Button -->
+          <div style="margin-bottom: 1rem;">
+            <button class="btn-emergency-corridor" id="btn-corridor" onclick="requestEmergencyCorridor()">
+              <span id="corridor-status-text">REQUEST PRIORITY CORRIDOR</span>
+            </button>
+            <div style="font-size:0.75rem; color:#64748b; text-align:center; margin-top:0.4rem;">
+              Forces immediate safe GREEN wave on all corridor intersections ahead.
+            </div>
+          </div>
+
+          <button class="btn btn-secondary" style="width:100%;" onclick="completeRun()">
+            🏁 Arrived at Hospital &bull; Complete Run
+          </button>
+        </div>
+
+        <!-- Upcoming Signals Matrix -->
+        <div class="amb-card" style="margin-top: 1.25rem;">
+          <div class="card-header">
+            <h2 class="card-title">🚦 Corridor Signals Radar</h2>
+          </div>
+          <div id="signals-list">
+            <div style="text-align:center; color:#94a3b8; padding:1rem;">Loading signals...</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Interactive Map -->
+      <div>
+        <div class="amb-card">
+          <div class="card-header">
+            <h2 class="card-title">🗺️ Live Emergency Corridor Navigation</h2>
+            <div style="font-size:0.8rem; color:#10b981; font-weight:700;">● OpenStreetMap (24/7 Live &bull; Zero API Key)</div>
+          </div>
+          <div id="map" class="map-container"></div>
+          <div style="margin-top:0.85rem; display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#64748b;">
+            <div>🚑 <strong>MEDIC-1</strong> Live Position Updates (3s Frequency)</div>
+            <div>🏥 Destination: <strong>GMC Hospital Apex Trauma Center</strong></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/ambulance.js"></script>
+</body>
+</html>

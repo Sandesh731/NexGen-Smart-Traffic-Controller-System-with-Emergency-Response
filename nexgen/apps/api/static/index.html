@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexGen Smart Traffic Controller &bull; Operational Hub</title>
+  <link rel="stylesheet" href="/static/css/common.css">
+  <style>
+    .portal-hero {
+      text-align: center;
+      padding: 3.5rem 1rem 2.5rem 1rem;
+      background: linear-gradient(180deg, #f0fdf4 0%, #f8fafc 100%);
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 2rem;
+    }
+
+    .portal-title {
+      font-size: 2.5rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #0f172a;
+      margin-bottom: 0.5rem;
+    }
+
+    .portal-tagline {
+      font-size: 1.1rem;
+      color: #475569;
+      max-width: 680px;
+      margin: 0 auto 1.5rem auto;
+    }
+
+    .scenario-banner {
+      background: #ffffff;
+      border: 2px dashed #0284c7;
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 2rem;
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .role-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .role-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      transition: var(--transition);
+      text-decoration: none;
+      color: inherit;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .role-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-xl);
+    }
+
+    .role-card-accent {
+      height: 6px;
+      width: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .role-card-icon {
+      font-size: 2.25rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .role-card-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+    }
+
+    .role-card-desc {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-bottom: 1.25rem;
+      flex: 1;
+    }
+
+    .role-card-palette-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: var(--radius-full);
+      display: inline-block;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand-section">
+      <div class="brand-icon" style="background: linear-gradient(135deg, #2563eb, #10b981);">NX</div>
+      <div class="brand-info">
+        <h1>NexGen Traffic Controller <span class="role-badge" style="background:#dcfce7; color:#15803d;">Operational</span></h1>
+        <div class="brand-subtitle">Modular Monolith Simulation Platform &bull; Real-Time Multi-Agency Operations</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="ws-status-badge" class="role-badge" style="background:#f1f5f9; color:#64748b;">
+        <span class="live-indicator"></span> CONNECTING...
+      </div>
+      <a href="/login" class="btn btn-secondary btn-sm">Sign In</a>
+      <a href="/register" class="btn btn-primary btn-sm" style="background:#10b981;">Register</a>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="portal-hero">
+    <h2 class="portal-title">Emergency Response Coordination Platform</h2>
+    <p class="portal-tagline">
+      A simulation-first intelligent traffic preemption network providing dedicated, customized interfaces in clean lighter color schemes for each emergency agency role.
+    </p>
+
+    <!-- 1-Click Interactive Live Scenario Runner -->
+    <div class="scenario-banner">
+      <div style="text-align: left;">
+        <div style="font-size: 0.8rem; font-weight: 800; color: #0284c7; text-transform: uppercase;">
+          ⚡ Simulation Scenario 1: Nagpur Emergency Corridor Run
+        </div>
+        <div style="font-size: 1.05rem; font-weight: 700; color: #0f172a;">
+          Wardha Road to GMC Trauma Center &bull; Live Green Wave &bull; Multi-Agency Broadcast
+        </div>
+      </div>
+      <button class="btn btn-primary" style="background:#0284c7;" onclick="runInstantScenario()">
+        ▶ Run Full Corridor Simulation
+      </button>
+    </div>
+  </section>
+
+  <!-- Main Grid of Separate Role Interfaces -->
+  <main class="main-content">
+    <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-end;">
+      <div>
+        <h3 style="font-size: 1.35rem; font-weight: 800; color: #0f172a;">Dedicated Role Dashboards</h3>
+        <p style="font-size: 0.875rem; color: #64748b;">Select an agency terminal below to explore its distinct light-themed operational environment:</p>
+      </div>
+      <div style="font-size: 0.8rem; color: #10b981; font-weight: 700;">● Simulation-Only Safety Enforced</div>
+    </div>
+
+    <div class="role-cards-grid">
+
+      <!-- 1. Ambulance -->
+      <a href="/ambulance" class="role-card" style="border-color:#fecdd3;">
+        <div class="role-card-accent" style="background: linear-gradient(90deg, #e11d48, #f43f5e);"></div>
+        <div class="role-card-icon">🚑</div>
+        <span class="role-card-palette-tag" style="background:#fff1f2; color:#be123c; border:1px solid #fecdd3;">
+          Theme: Light Emergency Crimson
+        </span>
+        <h4 class="role-card-title">Ambulance Cockpit</h4>
+        <p class="role-card-desc">
+          Driver &amp; paramedic mobile PWA cockpit with interactive route map, live GPS stream simulator, speed gauge, siren toggles, and 1-tap green wave request.
+        </p>
+        <span class="btn btn-secondary btn-sm" style="color:#e11d48; border-color:#fecdd3;">Launch Ambulance Cockpit &rarr;</span>
+      </a>
+
+      <!-- 2. Hospital -->
+      <a href="/hospital" class="role-card" style="border-color:#bae6fd;">
+        <div class="role-card-accent" style="background: linear-gradient(90deg, #0284c7, #38bdf8);"></div>
+        <div class="role-card-icon">🏥</div>
+        <span class="role-card-palette-tag" style="background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd;">
+          Theme: Light Clinical Mint &amp; Cyan
+        </span>
+        <h4 class="role-card-title">Hospital ER Dashboard</h4>
+        <p class="role-card-desc">
+          Emergency intake board tracking incoming transports, real-time ETA countdowns, audio pre-arrival chimes, bed/ICU capacity, and trauma bay team mobilization.
+        </p>
+        <span class="btn btn-secondary btn-sm" style="color:#0284c7; border-color:#bae6fd;">Launch Hospital Dashboard &rarr;</span>
+      </a>
+
+      <!-- 3. Control Room -->
+      <a href="/control-room" class="role-card" style="border-color:#bfdbfe;">
+        <div class="role-card-accent" style="background: linear-gradient(90deg, #2563eb, #60a5fa);"></div>
+        <div class="role-card-icon">🚦</div>
+        <span class="role-card-palette-tag" style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe;">
+          Theme: Light Civic Sapphire
+        </span>
+        <h4 class="role-card-title">Control Room (TMC)</h4>
+        <p class="role-card-desc">
+          Central traffic operations center monitoring city intersections, animated Red/Yellow/Green signals, master green wave preemption, and conflict detection radar.
+        </p>
+        <span class="btn btn-secondary btn-sm" style="color:#2563eb; border-color:#bfdbfe;">Launch Control Room &rarr;</span>
+      </a>
+
+      <!-- 4. Field Officer -->
+      <a href="/officer" class="role-card" style="border-color:#fde68a;">
+        <div class="role-card-accent" style="background: linear-gradient(90deg, #d97706, #fbbf24);"></div>
+        <div class="role-card-icon">👮</div>
+        <span class="role-card-palette-tag" style="background:#fefce8; color:#92400e; border:1px solid #fde68a;">
+          Theme: Light Daylight Amber
+        </span>
+        <h4 class="role-card-title">Field Officer Terminal</h4>
+        <p class="role-card-desc">
+          Tactical handheld patrol view featuring nearby intersection radar, emergency ambulance siren proximity alerts, 1-tap green locks, and quick incident reporting.
+        </p>
+        <span class="btn btn-secondary btn-sm" style="color:#d97706; border-color:#fde68a;">Launch Officer Terminal &rarr;</span>
+      </a>
+
+      <!-- 5. System Admin -->
+      <a href="/admin" class="role-card" style="border-color:#ddd6fe;">
+        <div class="role-card-accent" style="background: linear-gradient(90deg, #4f46e5, #818cf8);"></div>
+        <div class="role-card-icon">🛡️</div>
+        <span class="role-card-palette-tag" style="background:#f5f3ff; color:#4338ca; border:1px solid #ddd6fe;">
+          Theme: Light Royal Indigo
+        </span>
+        <h4 class="role-card-title">Governance &amp; Admin Console</h4>
+        <p class="role-card-desc">
+          Administrator approval station for reviewing pending role registrations, viewing the immutable security audit trail, and consulting the AI Safety Coordinator.
+        </p>
+        <span class="btn btn-secondary btn-sm" style="color:#4f46e5; border-color:#ddd6fe;">Launch Admin Console &rarr;</span>
+      </a>
+
+      <!-- 6. Account Portal -->
+      <a href="/login" class="role-card" style="border-color:#cbd5e1;">
+        <div class="role-card-accent" style="background: linear-gradient(90deg, #059669, #10b981);"></div>
+        <div class="role-card-icon">🔑</div>
+        <span class="role-card-palette-tag" style="background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0;">
+          Theme: Secure Light Authentication
+        </span>
+        <h4 class="role-card-title">Sign In &amp; Registration</h4>
+        <p class="role-card-desc">
+          Official role-based authentication with 1-click instant demo logins, multi-role registration forms with document verification uploads, and admin approval checks.
+        </p>
+        <span class="btn btn-secondary btn-sm" style="color:#059669; border-color:#bbf7d0;">Go to Sign In &rarr;</span>
+      </a>
+
+      <!-- 7. Supabase Operational Data Hub -->
+      <a href="/admin" class="role-card" style="border-color:#7dd3fc;">
+        <div class="role-card-accent" style="background: linear-gradient(90deg, #0284c7, #38bdf8);"></div>
+        <div class="role-card-icon">☁️</div>
+        <span class="role-card-palette-tag" style="background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd;">
+          Theme: Light Cloud Azure
+        </span>
+        <h4 class="role-card-title">Supabase Data Hub &amp; History</h4>
+        <p class="role-card-desc">
+          Operational telemetry archive, cloud sync cluster diagnostics, immutable audit trails, historical emergency runs, and 1-click JSON export bundle.
+        </p>
+        <span class="btn btn-secondary btn-sm" style="color:#0284c7; border-color:#bae6fd;">Open Operational Hub &rarr;</span>
+      </a>
+
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      initLiveWebSocket({});
+    });
+
+    async function runInstantScenario() {
+      try {
+        showToast('Initiating Scenario 1: Ambulance MEDIC-1 Priority Corridor Run...', 'info');
+        const res = await apiRequest('/api/trips/start', {
+          method: 'POST',
+          body: JSON.stringify({
+            vehicle_id: 'veh-101',
+            destination_hospital_id: 'hosp-01',
+            emergency_type: 'CARDIAC'
+          })
+        });
+        if (res && res.status === 'ok') {
+          showToast(`Run ${res.trip_code} started! All signals green. Trauma Bay prepped.`, 'success');
+          setTimeout(() => {
+            window.location.href = '/ambulance';
+          }, 1200);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>

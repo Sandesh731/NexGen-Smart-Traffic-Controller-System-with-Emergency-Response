@@ -1,0 +1,119 @@
+/* Dedicated Control Room Interface - Civic Light Palette */
+
+:root {
+  --ops-bg: #f8fafc;
+  --ops-card: #ffffff;
+  --ops-primary: #2563eb;
+  --ops-primary-hover: #1d4ed8;
+  --ops-primary-light: #dbeafe;
+  --ops-border: #cbd5e1;
+  --ops-text-main: #0f172a;
+  --ops-text-muted: #64748b;
+}
+
+body.control-room-theme {
+  background-color: var(--ops-bg);
+  color: var(--ops-text-main);
+}
+
+.ops-header {
+  border-bottom: 2px solid #93c5fd;
+  background: #ffffff;
+}
+
+.ops-badge {
+  background: var(--ops-primary-light);
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 1.5rem;
+}
+
+@media (max-width: 1024px) {
+  .ops-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ops-card {
+  background: var(--ops-card);
+  border: 1px solid var(--ops-border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.05);
+}
+
+.master-corridor-box {
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Signal Intersection Switchboard Card */
+.signal-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  margin-bottom: 0.85rem;
+  transition: var(--transition);
+}
+
+.signal-box:hover {
+  border-color: #94a3b8;
+  box-shadow: var(--shadow-sm);
+}
+
+.signal-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.signal-light-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.pill-green { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.pill-red { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+.pill-yellow { background: #fef3c7; color: #b45309; border: 1px solid #fde047; }
+
+.signal-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.btn-phase {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  background: #fff;
+  transition: var(--transition);
+}
+
+.btn-phase:hover {
+  background: #f1f5f9;
+}
+
+.btn-phase.green:hover { background: #dcfce7; border-color: #86efac; color: #15803d; }
+.btn-phase.red:hover { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }

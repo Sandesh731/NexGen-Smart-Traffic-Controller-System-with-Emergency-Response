@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Governance Console | NexGen Security &amp; Audit</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body class="admin-theme">
+
+  <!-- Header -->
+  <header class="app-header adm-header">
+    <div class="brand-section">
+      <div class="brand-icon" style="background:#4f46e5;">🛡️</div>
+      <div class="brand-info">
+        <h1>Governance &amp; Security Console <span class="role-badge adm-badge">System Administrator</span></h1>
+        <div class="brand-subtitle">Dr. Eleanor Vance &bull; Credentials SYS-001 &bull; Policy Enforcement Active</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="ws-status-badge" class="role-badge" style="background:#e0e7ff; color:#3730a3;">
+        <span class="live-indicator"></span> AUDIT PIPELINE ACTIVE
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="resetCitySimulation()" style="color:#ef4444;">
+        ⚠️ Reset City Simulation
+      </button>
+      <a href="/" class="btn btn-secondary btn-sm">Portal</a>
+      <a href="/login" class="btn btn-secondary btn-sm" onclick="clearAuth()">Exit</a>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- Metrics Row -->
+    <div class="grid-3" style="margin-bottom: 1.5rem;">
+      <div class="adm-card" style="padding:1rem;">
+        <div style="font-size:0.75rem; color:#64748b; font-weight:700;">TOTAL REGISTERED USERS</div>
+        <div id="stat-total-users" style="font-size:1.75rem; font-weight:800; color:#4f46e5; font-family:var(--font-mono);">-</div>
+        <div style="font-size:0.75rem; color:#64748b;">Multi-Agency RBAC Active</div>
+      </div>
+
+      <div class="adm-card" style="padding:1rem;">
+        <div style="font-size:0.75rem; color:#64748b; font-weight:700;">PENDING VERIFICATIONS</div>
+        <div id="stat-pending-users" style="font-size:1.75rem; font-weight:800; color:#f59e0b; font-family:var(--font-mono);">-</div>
+        <div style="font-size:0.75rem; color:#f59e0b;">● Awaiting Administrator Approval</div>
+      </div>
+
+      <div class="adm-card" style="padding:1rem;">
+        <div style="font-size:0.75rem; color:#64748b; font-weight:700;">CONNECTED INTERSECTIONS</div>
+        <div id="stat-signals" style="font-size:1.75rem; font-weight:800; color:#10b981; font-family:var(--font-mono);">-</div>
+        <div style="font-size:0.75rem; color:#10b981;">Simulated Corridor Nodes</div>
+      </div>
+    </div>
+
+    <!-- Pending User Registrations Approval Table -->
+    <div class="adm-card" style="margin-bottom: 1.5rem;">
+      <div class="card-header">
+        <h2 class="card-title">👥 Pending Account Registrations Requiring Authorization</h2>
+        <button class="btn btn-secondary btn-sm" onclick="loadPendingUsers()">🔄 Refresh</button>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Applicant Name &amp; Email</th>
+              <th>Requested Role</th>
+              <th>Organization</th>
+              <th>Badge ID</th>
+              <th>Application Date</th>
+              <th>Review Action</th>
+            </tr>
+          </thead>
+          <tbody id="pending-users-body">
+            <tr>
+              <td colspan="6" style="text-align:center; padding: 2rem; color:#94a3b8;">
+                Loading pending authorizations...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Supabase Cloud Operations & Historical Telemetry Hub -->
+    <div class="adm-card" style="margin-bottom: 1.5rem; border: 2px solid #38bdf8;">
+      <div class="card-header" style="flex-wrap: wrap; gap: 0.75rem;">
+        <div style="display:flex; align-items:center; gap:0.6rem;">
+          <div style="background:#0284c7; color:#fff; border-radius:6px; padding:0.25rem 0.5rem; font-weight:800; font-size:0.8rem;">
+            SUPABASE
+          </div>
+          <h2 class="card-title" style="margin:0;">Cloud Operational Hub &amp; Historical Telemetry</h2>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <span id="supabase-status-pill" class="role-badge" style="background:#f1f5f9; color:#64748b; font-weight:700;">
+            Checking Supabase...
+          </span>
+          <button class="btn btn-primary btn-sm" onclick="syncToSupabaseNow()" style="background:#0284c7;">
+            ⚡ Sync Local to Supabase
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="exportDataNow()">
+            📦 Export History (JSON)
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloud Metadata & Sync Status Bar -->
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:0.75rem 1rem; margin-bottom:1rem; font-size:0.8rem; display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem;">
+        <div>
+          <span style="color:#64748b; font-weight:600;">Cloud Endpoint:</span>
+          <code id="sb-endpoint-text" style="color:#0369a1;">-</code>
+        </div>
+        <div>
+          <span style="color:#64748b; font-weight:600;">Latency:</span>
+          <span id="sb-latency-text" style="font-weight:700; color:#10b981;">-</span>
+        </div>
+        <div>
+          <span style="color:#64748b; font-weight:600;">Last Cloud Sync:</span>
+          <span id="sb-sync-text" style="font-weight:700; color:#475569;">Standby</span>
+        </div>
+      </div>
+
+      <!-- History View Sub-Tabs -->
+      <div style="display:flex; gap:0.5rem; border-bottom:1px solid #e2e8f0; margin-bottom:1rem; padding-bottom:0.25rem;">
+        <button id="tab-btn-trips" class="btn btn-sm btn-primary" onclick="switchHistoryTab('trips')">🚑 Emergency Runs</button>
+        <button id="tab-btn-audit" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('audit')">📜 Audit Trail</button>
+        <button id="tab-btn-signals" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('signals')">🚦 Signal Overrides</button>
+        <button id="tab-btn-incidents" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('incidents')">⚠️ Field Incidents</button>
+        <button id="tab-btn-cloud" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('cloud')">☁️ Cloud Schema Diagnostics</button>
+      </div>
+
+      <!-- Tab Content: Trips History -->
+      <div id="history-tab-trips">
+        <div style="max-height: 340px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Trip Code</th>
+                <th>Emergency</th>
+                <th>Destination</th>
+                <th>Vehicle</th>
+                <th>Start Time</th>
+                <th>Distance / ETA</th>
+                <th>Status</th>
+                <th>Map Route</th>
+              </tr>
+            </thead>
+            <tbody id="history-trips-body">
+              <tr><td colspan="8" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading operational emergency runs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Audit History -->
+      <div id="history-tab-audit" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; align-items:center;">
+          <input type="text" id="audit-filter-input" class="form-input" style="padding:0.4rem 0.6rem; font-size:0.8rem; width:260px;" placeholder="Filter by actor or action..." oninput="filterAuditLogs()">
+          <span id="audit-count-badge" class="role-badge" style="background:#e0e7ff; color:#3730a3; font-size:0.75rem;">- records</span>
+        </div>
+        <div style="max-height: 340px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Action</th>
+                <th>Actor</th>
+                <th>Role</th>
+                <th>Details</th>
+                <th>IP</th>
+              </tr>
+            </thead>
+            <tbody id="history-audit-body">
+              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading audit history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Signals History -->
+      <div id="history-tab-signals" style="display:none;">
+        <div style="max-height: 340px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Requested At</th>
+                <th>Signal ID</th>
+                <th>Associated Trip</th>
+                <th>Preemption State</th>
+                <th>Activated At</th>
+                <th>Restored At</th>
+              </tr>
+            </thead>
+            <tbody id="history-signals-body">
+              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading signal history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Field Incidents -->
+      <div id="history-tab-incidents" style="display:none;">
+        <div style="max-height: 340px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Reported Time</th>
+                <th>Officer</th>
+                <th>Intersection</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="history-incidents-body">
+              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading incident history...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Cloud Diagnostics -->
+      <div id="history-tab-cloud" style="display:none;">
+        <div style="padding:1rem; background:#f8fafc; border-radius:var(--radius-md); font-size:0.85rem;">
+          <h4 style="font-weight:800; color:#0f172a; margin-bottom:0.5rem;">Supabase PostgreSQL Schema Setup &amp; Tables</h4>
+          <p style="color:#64748b; margin-bottom:1rem;">
+            Tables registered in schema migrations (<code>001_supabase_operational_setup.sql</code>) and their current cloud sync state:
+          </p>
+          <div id="cloud-tables-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0.75rem;">
+            <!-- Populated dynamically -->
+          </div>
+          <div style="margin-top:1rem; font-size:0.75rem; color:#64748b;">
+            💡 Note: Direct SQL migration file is available at <code>nexgen/database/migrations/001_supabase_operational_setup.sql</code> with Row-Level Security policies in <code>002_supabase_rls_policies.sql</code>.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- AI Safety Coordinator -->
+    <div class="chat-box-card" style="margin-bottom: 2rem;">
+      <div class="card-header" style="padding-bottom:0.5rem; margin-bottom:0.75rem;">
+        <h2 class="card-title">🤖 AI Safety &amp; Policy Coordinator</h2>
+        <span class="role-badge" style="background:#e0e7ff; color:#3730a3; font-size:0.65rem;">Simulation-Only Guard</span>
+      </div>
+
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-bubble assistant">
+          Hello Administrator. I am the NexGen Safety Coordinator. All operational emergency runs and signal preemptions are logged with complete immutable audit trails and cloud replication. How can I assist?
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
+        <input type="text" id="chat-input" class="form-input" placeholder="Ask about safety rules, signal policy, or compliance..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+        <button class="btn btn-primary" onclick="sendChatMessage()" style="background:#4f46e5; padding:0.65rem 1rem;">Send</button>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="toast-container"></div>
+
+  <!-- Modal: Run Telemetry OpenStreetMap Modal -->
+  <div id="trip-map-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+    <div style="background:#ffffff; border-radius:var(--radius-lg); max-width:800px; width:100%; padding:1.5rem; box-shadow:var(--shadow-xl); max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem;">
+        <div>
+          <h3 id="modal-trip-title" style="font-size:1.15rem; font-weight:800; color:#0f172a; margin:0;">Emergency Run Telemetry</h3>
+          <div style="font-size:0.8rem; color:#10b981; font-weight:700;">● OpenStreetMap (24/7 Live &bull; Zero API Key)</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="closeTripMapModal()">✕ Close</button>
+      </div>
+      <div id="modal-map" style="height:420px; border-radius:var(--radius-md); border:1px solid #cbd5e1; margin-bottom:1rem;"></div>
+      <div id="modal-trip-details" style="font-size:0.85rem; color:#475569; background:#f8fafc; padding:0.75rem 1rem; border-radius:var(--radius-md);">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

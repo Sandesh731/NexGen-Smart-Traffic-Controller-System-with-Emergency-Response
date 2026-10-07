@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Field Officer Tactical UI | NexGen Patrol</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/officer.css">
+</head>
+<body class="officer-theme">
+
+  <!-- Header -->
+  <header class="app-header off-header">
+    <div class="brand-section">
+      <div class="brand-icon" style="background:#d97706;">👮</div>
+      <div class="brand-info">
+        <h1>Field Tactical Terminal <span class="role-badge off-badge">Police Officer</span></h1>
+        <div class="brand-subtitle">Nagpur City Police - Traffic Branch &bull; Unit MH-31-TP-402 &bull; Wardha Road Sector</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="ws-status-badge" class="role-badge" style="background:#fef3c7; color:#92400e;">
+        <span class="live-indicator"></span> RADAR ONLINE
+      </div>
+      <a href="/" class="btn btn-secondary btn-sm">Portal</a>
+      <a href="/login" class="btn btn-secondary btn-sm" onclick="clearAuth()">Exit</a>
+    </div>
+  </header>
+
+  <main class="main-content" style="max-width: 900px;">
+
+    <!-- Proximity Alert when ambulance approaches -->
+    <div id="ambulance-proximity-alert" class="tactical-box" style="display:none; background:#fff1f2; border-color:#fecdd3;">
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <span style="font-size:1.75rem;">🚨</span>
+        <div>
+          <strong style="color:#e11d48; text-transform:uppercase; font-size:0.85rem;">Emergency Corridor Siren Alert</strong>
+          <div style="font-size:1.05rem; font-weight:800; color:#0f172a;">
+            Unit <span id="approaching-unit-code">MEDIC-1</span> Approaching Your Sector &bull; <span id="approaching-dist">3.2 km</span>
+          </div>
+          <div style="font-size:0.75rem; color:#64748b;">
+            Triage: <span id="approaching-type">TRAUMA</span> &bull; Prepare cross-traffic hold if necessary.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nearby Signal Intersections Radar -->
+    <div class="off-card" style="margin-bottom: 1.5rem;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">📡 Nearby Intersections Tactical Radar</h2>
+          <div style="font-size:0.8rem; color:#10b981; font-weight:700;">● OpenStreetMap (24/7 Live &bull; Zero API Key)</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="loadOfficerSignals()">🔄 Scan</button>
+      </div>
+      <div id="officer-map" style="height: 320px; border-radius: var(--radius-md); border:1px solid #cbd5e1; margin-bottom: 1rem;"></div>
+      <div id="nearby-signals-list">
+        <div style="text-align:center; color:#94a3b8; padding:1.5rem;">Scanning nearby intersections...</div>
+      </div>
+    </div>
+
+    <!-- Incident Reporting Card -->
+    <div class="off-card" style="margin-bottom: 1.5rem;">
+      <div class="card-header">
+        <h2 class="card-title">📝 Field Incident &amp; Bottleneck Report</h2>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1rem;">
+        <div>
+          <label class="form-label" for="incident-intersection">Intersection</label>
+          <select id="incident-intersection" class="form-select">
+            <option value="Variety Chowk (Sitabuldi Central)">Variety Chowk (Sitabuldi Central)</option>
+            <option value="Samvidhan Chowk (RBI / Civil Lines)">Samvidhan Chowk (RBI / Civil Lines)</option>
+            <option value="Lokmat Square (Wardha Road)">Lokmat Square (Wardha Road)</option>
+            <option value="Rahate Colony Square (Wardha Road Corridor)">Rahate Colony Square (Wardha Road Corridor)</option>
+            <option value="Chhatrapati Square (South Ring Road)">Chhatrapati Square (South Ring Road)</option>
+            <option value="Medical Square (GMC Emergency Gate)">Medical Square (GMC Emergency Gate)</option>
+            <option value="Shankar Nagar Square (West Ambazari Road)">Shankar Nagar Square (West Ambazari Road)</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="incident-type">Incident Type</label>
+          <select id="incident-type" class="form-select">
+            <option value="VEHICLE_COLLISION">🚗 Vehicle Collision Blocking Lane</option>
+            <option value="GRIDLOCK_CONGESTION">🚦 Heavy Gridlock Congestion</option>
+            <option value="MANUAL_TRAFFIC_CONTROL">👮 Manual Officer Traffic Directing</option>
+            <option value="HAZARD_OBSTRUCTION">⚠️ Road Obstruction / Debris</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label" for="incident-desc">Field Observation &amp; Actions Taken</label>
+        <textarea id="incident-desc" class="form-textarea" rows="2" placeholder="e.g. Cleared left lane for inbound emergency wave. Traffic flowing smoothly."></textarea>
+      </div>
+
+      <button class="btn btn-tactical" onclick="submitIncident()" style="width:100%;">
+        Broadcast Incident Report to Traffic Command
+      </button>
+    </div>
+
+    <!-- Recent Incident History -->
+    <div class="off-card">
+      <div class="card-header">
+        <h2 class="card-title">📋 Recent Incident Dispatches</h2>
+      </div>
+      <div id="incidents-history">
+        <div style="color:#94a3b8; font-size:0.8rem; text-align:center; padding:1rem;">Loading reports...</div>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/officer.js"></script>
+</body>
+</html>

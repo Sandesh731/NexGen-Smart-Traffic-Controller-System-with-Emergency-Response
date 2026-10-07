@@ -1,0 +1,161 @@
+/* Dedicated Ambulance Interface - Emergency Light Palette */
+
+:root {
+  --amb-bg: #fff5f5;
+  --amb-card: #ffffff;
+  --amb-primary: #e11d48;
+  --amb-primary-hover: #be123c;
+  --amb-primary-light: #ffe4e6;
+  --amb-amber: #d97706;
+  --amb-amber-light: #fef3c7;
+  --amb-border: #fecdd3;
+  --amb-text-main: #1e293b;
+  --amb-text-muted: #64748b;
+}
+
+body.ambulance-theme {
+  background-color: var(--amb-bg);
+  color: var(--amb-text-main);
+}
+
+.amb-header {
+  border-bottom: 2px solid #fda4af;
+  background: #ffffff;
+}
+
+.amb-badge {
+  background: var(--amb-primary-light);
+  color: #9f1239;
+  border: 1px solid #fecdd3;
+}
+
+.cockpit-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .cockpit-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amb-card {
+  background: var(--amb-card);
+  border: 1px solid var(--amb-border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.05);
+}
+
+.speed-meter-box {
+  background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+  border: 1px solid #fecdd3;
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.speed-value {
+  font-size: 2.75rem;
+  font-weight: 800;
+  color: var(--amb-primary);
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+
+.speed-unit {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #9f1239;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-emergency-corridor {
+  width: 100%;
+  background: linear-gradient(135deg, #e11d48, #be123c);
+  color: #ffffff;
+  padding: 1rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  border-radius: var(--radius-md);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+  transition: var(--transition);
+}
+
+.btn-emergency-corridor:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(225, 29, 72, 0.45);
+}
+
+.btn-emergency-corridor.active {
+  background: linear-gradient(135deg, #059669, #10b981);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+}
+
+.map-container {
+  height: 520px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--amb-border);
+  overflow: hidden;
+  position: relative;
+}
+
+.siren-beacon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--radius-full);
+  background: #fff;
+  border: 1px solid #fecdd3;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #9f1239;
+  cursor: pointer;
+  user-select: none;
+}
+
+.siren-beacon.active {
+  background: #fef2f2;
+  border-color: #f87171;
+  animation: flasher 0.8s infinite alternate;
+}
+
+@keyframes flasher {
+  0% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }
+  100% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.9); }
+}
+
+.signal-step-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #f1f5f9;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.signal-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-green { background: #10b981; box-shadow: 0 0 8px #10b981; }
+.dot-red { background: #ef4444; }
+.dot-yellow { background: #f59e0b; }

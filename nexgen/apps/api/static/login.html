@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | NexGen Emergency Traffic Coordination</title>
+  <link rel="stylesheet" href="/static/css/common.css">
+  <link rel="stylesheet" href="/static/css/auth.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-logo">NX</div>
+        <h2 class="auth-title">Sign In to NexGen</h2>
+        <p class="auth-desc">Smart Traffic Controller & Emergency Response System</p>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="email">Work Email Address</label>
+          <input type="email" id="email" class="form-input" placeholder="e.g. medic.rodriguez@ems.city" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input type="password" id="password" class="form-input" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn-primary" id="btn-submit">
+          Sign In to Console
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 1.25rem; font-size: 0.85rem; color: var(--text-secondary);">
+        Need an official account? <a href="/register" style="color: #2563eb; font-weight: 600; text-decoration: none;">Register here</a>
+      </div>
+
+      <!-- 1-Click Fast Role Switcher -->
+      <div class="demo-roles-card">
+        <div class="demo-roles-title">⚡ Instant Demo 1-Click Role Login</div>
+        <div class="demo-pills">
+          <button type="button" class="demo-pill pill-amb" onclick="quickRoleLogin('ambulance')">🚑 Ambulance Medic</button>
+          <button type="button" class="demo-pill pill-hosp" onclick="quickRoleLogin('hospital')">🏥 Hospital Staff</button>
+          <button type="button" class="demo-pill pill-ops" onclick="quickRoleLogin('control_room')">🚦 Control Room</button>
+          <button type="button" class="demo-pill pill-off" onclick="quickRoleLogin('officer')">👮 Field Officer</button>
+          <button type="button" class="demo-pill pill-adm" onclick="quickRoleLogin('admin')">🛡️ System Admin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('btn-submit');
+      
+      try {
+        btn.disabled = true;
+        btn.innerText = 'Authenticating...';
+        const res = await apiRequest('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password })
+        });
+
+        if (res && res.access_token) {
+          setToken(res.access_token);
+          localStorage.setItem('nexgen_user', JSON.stringify(res.user));
+          showToast(`Welcome back, ${res.user.full_name}!`, 'success');
+          
+          const roleRoutes = {
+            'EMERGENCY_VEHICLE_USER': '/ambulance',
+            'HOSPITAL_STAFF': '/hospital',
+            'TRAFFIC_CONTROL_OPERATOR': '/control-room',
+            'FIELD_OFFICER': '/officer',
+            'SYSTEM_ADMINISTRATOR': '/admin',
+          };
+          
+          setTimeout(() => {
+            window.location.href = roleRoutes[res.user.role] || '/';
+          }, 600);
+        }
+      } catch (err) {
+        // Handled by apiRequest toast
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Sign In to Console';
+      }
+    });
+  </script>
+</body>
+</html>
