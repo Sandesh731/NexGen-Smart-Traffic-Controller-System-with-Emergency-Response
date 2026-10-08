@@ -6,6 +6,13 @@ let ambulanceMarker = null;
 let corridorActive = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!getToken()) {
+    try {
+      await quickRoleLogin('control_room', false);
+    } catch (e) {
+      console.warn('Auto control room login failed:', e);
+    }
+  }
   initMap();
   await loadSignals();
   await loadStats();

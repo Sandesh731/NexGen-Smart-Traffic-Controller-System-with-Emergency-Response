@@ -22,6 +22,13 @@ const routeWaypoints = [
 let waypointIndex = 0;
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!getToken()) {
+    try {
+      await quickRoleLogin('ambulance', false);
+    } catch (e) {
+      console.warn('Auto ambulance login failed:', e);
+    }
+  }
   initMap();
   await loadSignals();
   await checkActiveTrip();

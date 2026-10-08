@@ -7,6 +7,13 @@ let signalMapMarkers = {};
 let ambulanceMarker = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!getToken()) {
+    try {
+      await quickRoleLogin('officer', false);
+    } catch (e) {
+      console.warn('Auto officer login failed:', e);
+    }
+  }
   initOfficerMap();
   await loadOfficerSignals();
   await loadIncidents();

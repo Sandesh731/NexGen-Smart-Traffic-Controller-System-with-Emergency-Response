@@ -1,6 +1,13 @@
 // System Administrator Console Controller
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!getToken()) {
+    try {
+      await quickRoleLogin('admin', false);
+    } catch (e) {
+      console.warn('Auto admin login failed:', e);
+    }
+  }
   await loadPendingUsers();
   await loadAuditLogs();
   await loadSystemStats();

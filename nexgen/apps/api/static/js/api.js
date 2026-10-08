@@ -137,26 +137,50 @@ function initLiveWebSocket(handlers = {}) {
   };
 }
 
-async function quickRoleLogin(role) {
+async function quickRoleLogin(role, redirect = true) {
+  const roleSlugMap = {
+    'admin': 'admin',
+    'system_administrator': 'admin',
+    'SYSTEM_ADMINISTRATOR': 'admin',
+    'control_room': 'control_room',
+    'control-room': 'control_room',
+    'traffic_control_operator': 'control_room',
+    'TRAFFIC_CONTROL_OPERATOR': 'control_room',
+    'hospital': 'hospital',
+    'hospital_staff': 'hospital',
+    'HOSPITAL_STAFF': 'hospital',
+    'officer': 'officer',
+    'field_officer': 'officer',
+    'FIELD_OFFICER': 'officer',
+    'ambulance': 'ambulance',
+    'emergency_vehicle_user': 'ambulance',
+    'EMERGENCY_VEHICLE_USER': 'ambulance',
+  };
+  const slug = roleSlugMap[role] || role.toLowerCase().replace('-', '_');
+
   try {
-    const res = await apiRequest(`/api/auth/demo-login/${role}`, { method: 'POST' });
+    const res = await apiRequest(`/api/auth/demo-login/${slug}`, { method: 'POST' });
     if (res && res.access_token) {
       setToken(res.access_token);
       localStorage.setItem('nexgen_user', JSON.stringify(res.user));
       showToast(`Logged in as ${res.user.full_name} (${res.user.role})`, 'success');
-      const routes = {
-        admin: '/admin',
-        control_room: '/control-room',
-        hospital: '/hospital',
-        officer: '/officer',
-        ambulance: '/ambulance',
-      };
-      setTimeout(() => {
-        window.location.href = routes[role] || '/';
-      }, 600);
+      if (redirect) {
+        const routes = {
+          admin: '/admin',
+          control_room: '/control-room',
+          hospital: '/hospital',
+          officer: '/officer',
+          ambulance: '/ambulance',
+        };
+        setTimeout(() => {
+          window.location.href = routes[slug] || '/';
+        }, 500);
+      }
+      return res;
     }
   } catch (err) {
-    console.error(err);
+    console.error('quickRoleLogin error:', err);
+    throw err;
   }
 }
 

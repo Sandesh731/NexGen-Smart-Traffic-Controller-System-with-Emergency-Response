@@ -16,3 +16,8 @@ build/
 *.log
 **/install.log
 .DS_Store
+*.db
+nexgen_traffic.db
+*.png
+.snapshots/
+.vscode/

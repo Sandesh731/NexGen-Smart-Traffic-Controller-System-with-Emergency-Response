@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -1080,42 +1081,52 @@ def serve_html(filename: str):
 
 
 @app.get("/")
+@app.get("/index.html")
 async def get_index():
     return serve_html("index.html")
 
 
 @app.get("/login")
+@app.get("/login.html")
 @app.get("/auth/login")
 async def get_login():
     return serve_html("login.html")
 
 
 @app.get("/register")
+@app.get("/register.html")
 @app.get("/auth/register")
 async def get_register():
     return serve_html("register.html")
 
 
 @app.get("/ambulance")
+@app.get("/ambulance.html")
 async def get_ambulance():
     return serve_html("ambulance.html")
 
 
 @app.get("/hospital")
+@app.get("/hospital.html")
 async def get_hospital():
     return serve_html("hospital.html")
 
 
 @app.get("/control-room")
+@app.get("/control_room")
+@app.get("/control-room.html")
+@app.get("/control_room.html")
 async def get_control_room():
     return serve_html("control_room.html")
 
 
 @app.get("/officer")
+@app.get("/officer.html")
 async def get_officer():
     return serve_html("officer.html")
 
 
 @app.get("/admin")
+@app.get("/admin.html")
 async def get_admin():
     return serve_html("admin.html")

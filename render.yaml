@@ -6,7 +6,7 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    healthCheckPath: /api/signals
+    healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:
       - key: APP_ENV

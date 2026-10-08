@@ -163,7 +163,7 @@
     <div class="role-cards-grid">
 
       <!-- 1. Ambulance -->
-      <a href="/ambulance" class="role-card" style="border-color:#fecdd3;">
+      <a href="/ambulance" onclick="event.preventDefault(); quickRoleLogin('ambulance');" class="role-card" style="border-color:#fecdd3;">
         <div class="role-card-accent" style="background: linear-gradient(90deg, #e11d48, #f43f5e);"></div>
         <div class="role-card-icon">🚑</div>
         <span class="role-card-palette-tag" style="background:#fff1f2; color:#be123c; border:1px solid #fecdd3;">
@@ -177,7 +177,7 @@
       </a>
 
       <!-- 2. Hospital -->
-      <a href="/hospital" class="role-card" style="border-color:#bae6fd;">
+      <a href="/hospital" onclick="event.preventDefault(); quickRoleLogin('hospital');" class="role-card" style="border-color:#bae6fd;">
         <div class="role-card-accent" style="background: linear-gradient(90deg, #0284c7, #38bdf8);"></div>
         <div class="role-card-icon">🏥</div>
         <span class="role-card-palette-tag" style="background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd;">
@@ -191,7 +191,7 @@
       </a>
 
       <!-- 3. Control Room -->
-      <a href="/control-room" class="role-card" style="border-color:#bfdbfe;">
+      <a href="/control-room" onclick="event.preventDefault(); quickRoleLogin('control_room');" class="role-card" style="border-color:#bfdbfe;">
         <div class="role-card-accent" style="background: linear-gradient(90deg, #2563eb, #60a5fa);"></div>
         <div class="role-card-icon">🚦</div>
         <span class="role-card-palette-tag" style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe;">
@@ -205,7 +205,7 @@
       </a>
 
       <!-- 4. Field Officer -->
-      <a href="/officer" class="role-card" style="border-color:#fde68a;">
+      <a href="/officer" onclick="event.preventDefault(); quickRoleLogin('officer');" class="role-card" style="border-color:#fde68a;">
         <div class="role-card-accent" style="background: linear-gradient(90deg, #d97706, #fbbf24);"></div>
         <div class="role-card-icon">👮</div>
         <span class="role-card-palette-tag" style="background:#fefce8; color:#92400e; border:1px solid #fde68a;">
@@ -219,7 +219,7 @@
       </a>
 
       <!-- 5. System Admin -->
-      <a href="/admin" class="role-card" style="border-color:#ddd6fe;">
+      <a href="/admin" onclick="event.preventDefault(); quickRoleLogin('admin');" class="role-card" style="border-color:#ddd6fe;">
         <div class="role-card-accent" style="background: linear-gradient(90deg, #4f46e5, #818cf8);"></div>
         <div class="role-card-icon">🛡️</div>
         <span class="role-card-palette-tag" style="background:#f5f3ff; color:#4338ca; border:1px solid #ddd6fe;">

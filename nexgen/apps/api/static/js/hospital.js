@@ -4,6 +4,13 @@ let incomingAmbulances = [];
 let bedsData = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (!getToken()) {
+    try {
+      await quickRoleLogin('hospital', false);
+    } catch (e) {
+      console.warn('Auto hospital login failed:', e);
+    }
+  }
   await loadBeds();
   await loadIncoming();
 
