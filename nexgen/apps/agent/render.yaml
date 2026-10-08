@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: nexgen-agent
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: AGENT_NAME
+        value: NexGen Safety Coordinator
+      - key: CHAT_API_TOKEN
+        generateValue: true
