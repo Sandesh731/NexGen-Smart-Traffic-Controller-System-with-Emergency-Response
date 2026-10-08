@@ -61,11 +61,17 @@
               <option value="CRITICAL">⚠️ CODE RED: Mass Casualty Critical</option>
             </select>
           </div>
-          <div style="margin-bottom: 1.5rem;">
-            <label class="form-label">Destination Facility</label>
-            <div style="padding:0.75rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); font-size:0.875rem;">
-              <strong>🏥 GMC Hospital & Apex Trauma Center, Nagpur</strong>
-              <div style="font-size:0.75rem; color:#64748b;">Medical Square Gate &bull; Distance: ~3.8 km &bull; Est. 6 min</div>
+          <div style="margin-bottom: 1.25rem;">
+            <label class="form-label" for="destination-hospital">Destination Hospital Facility</label>
+            <select id="destination-hospital" class="form-select" style="font-weight: 600;" onchange="previewCalculatedRoute()">
+              <option value="hosp-01">🏥 GMC Hospital & Apex Trauma Center (Medical Sq)</option>
+              <option value="hosp-02">🏥 Kingsway Multispecialty Hospital (Station Rd)</option>
+              <option value="hosp-03">🏥 AIIMS Nagpur Super Specialty Hospital (MIHAN)</option>
+              <option value="hosp-04">🏥 Wockhardt Super Speciality Hospital (Shankar Nagar)</option>
+              <option value="hosp-05">🏥 Alexis Multispeciality Hospital (Mankapur)</option>
+            </select>
+            <div id="route-summary-box" style="margin-top:0.5rem; padding:0.6rem 0.8rem; background:#f0f9ff; border:1px solid #bae6fd; border-radius:var(--radius-md); font-size:0.8rem; color:#0369a1;">
+              📍 Calculating optimal arterial route via OSRM...
             </div>
           </div>
           <button class="btn btn-emergency-corridor" onclick="startNewRun()">

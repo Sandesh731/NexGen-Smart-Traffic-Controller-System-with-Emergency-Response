@@ -1,25 +1,19 @@
-// Ambulance Cockpit Controller
+// Real-World Ambulance Cockpit Controller & Routing Engine
 
 let map = null;
 let ambulanceMarker = null;
 let hospitalMarker = null;
 let signalMarkers = {};
+let routePolyline = null;
 let currentTrip = null;
 let simInterval = null;
 let sirenActive = false;
 
-// Nagpur City Lifeline Emergency Corridor Route Waypoints (Wardha Road -> Medical Square -> GMC Trauma Center)
-const routeWaypoints = [
-  { lat: 21.1090, lng: 79.0645, speed: 45 }, // Chhatrapati Square (South Ring Road / Wardha Rd)
-  { lat: 21.1150, lng: 79.0700, speed: 65 }, // Ajni Flyover approach
-  { lat: 21.1215, lng: 79.0755, speed: 70 }, // Rahate Colony Square (SIG-NAG-04)
-  { lat: 21.1275, lng: 79.0765, speed: 68 }, // Dhantoli approach
-  { lat: 21.1338, lng: 79.0772, speed: 65 }, // Lokmat Square (SIG-NAG-03)
-  { lat: 21.1320, lng: 79.0880, speed: 58 }, // Baidyanath Chowk link
-  { lat: 21.1305, lng: 79.0960, speed: 40 }, // Medical Square (SIG-NAG-06)
-  { lat: 21.1306, lng: 79.0963, speed: 15 }, // GMC Hospital & Apex Trauma Center ER Bay
-];
+// Default Ambulance Base (Chhatrapati Square, Wardha Road, Nagpur)
+let currentOrigin = { lat: 21.1090, lng: 79.0645 };
+let dynamicRouteWaypoints = [];
 let waypointIndex = 0;
+let hospitalsList = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!getToken()) {
@@ -30,8 +24,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
   initMap();
+  await loadHospitals();
   await loadSignals();
   await checkActiveTrip();
+  await previewCalculatedRoute();
 
   // Listen for WebSocket live updates
   initLiveWebSocket({
@@ -43,14 +39,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     'trip_ended': () => {
       stopGpsSim();
-      showToast('Trip ended successfully.', 'info');
+      showToast('Emergency run ended successfully.', 'info');
     }
   });
 });
 
 function initMap() {
-  const start = routeWaypoints[0];
-  map = L.map('map', { zoomControl: true }).setView([start.lat, start.lng], 14);
+  map = L.map('map', { zoomControl: true }).setView([currentOrigin.lat, currentOrigin.lng], 14);
 
   // OpenStreetMap standard tile layer - 100% Free, zero API key, runs 24/7
   const osmLayer = (typeof createOpenStreetMapLayer === 'function')
@@ -63,7 +58,6 @@ function initMap() {
       });
   osmLayer.addTo(map);
 
-  // Optional layer switcher for OpenStreetMap Humanitarian
   const osmHot = (typeof createOsmHumanitarianLayer === 'function')
     ? createOsmHumanitarianLayer()
     : L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
@@ -78,35 +72,119 @@ function initMap() {
     'OpenStreetMap Humanitarian': osmHot
   }, null, { position: 'topright' }).addTo(map);
 
-  // Ambulance Marker (Nagpur 108 EMS)
+  // Ambulance Unit Marker (Nagpur 108 EMS)
   const ambIcon = L.divIcon({
     html: '<div style="background:#e11d48;color:#fff;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px #e11d48;font-size:18px;">🚑</div>',
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17]
   });
-  ambulanceMarker = L.marker([start.lat, start.lng], { icon: ambIcon }).addTo(map);
-  ambulanceMarker.bindPopup('<strong>Nagpur 108 MEDIC-1 Unit</strong><br>Sector: Wardha Road Corridor');
+  ambulanceMarker = L.marker([currentOrigin.lat, currentOrigin.lng], { icon: ambIcon, draggable: true }).addTo(map);
+  ambulanceMarker.bindPopup('<strong>Nagpur 108 MEDIC-1 Unit</strong><br>Drag or click map to change pickup location');
 
-  // Destination Hospital Marker (GMC Trauma Center)
-  const dest = routeWaypoints[routeWaypoints.length - 1];
-  const hospIcon = L.divIcon({
-    html: '<div style="background:#0284c7;color:#fff;border-radius:8px;padding:4px 8px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.2);display:flex;align-items:center;gap:4px;">🏥 GMC TRAUMA CENTER</div>',
-    className: '',
-    iconSize: [180, 30],
-    iconAnchor: [90, 15]
+  ambulanceMarker.on('dragend', function (e) {
+    const coord = e.target.getLatLng();
+    currentOrigin = { lat: coord.lat, lng: coord.lng };
+    previewCalculatedRoute();
   });
-  hospitalMarker = L.marker([dest.lat, dest.lng], { icon: hospIcon }).addTo(map);
-  hospitalMarker.bindPopup('<strong>GMC Hospital & Apex Trauma Center</strong><br>Medical Square, Nagpur');
 
-  // Draw Route Polyline
-  const polylineCoords = routeWaypoints.map(w => [w.lat, w.lng]);
-  L.polyline(polylineCoords, {
-    color: '#e11d48',
-    weight: 5,
-    opacity: 0.7,
-    dashArray: '8, 8'
-  }).addTo(map);
+  // Map click to place pickup position
+  map.on('click', (e) => {
+    if (!currentTrip) {
+      currentOrigin = { lat: e.latlng.lat, lng: e.latlng.lng };
+      ambulanceMarker.setLatLng(e.latlng);
+      previewCalculatedRoute();
+    }
+  });
+}
+
+async function loadHospitals() {
+  try {
+    const list = await apiRequest('/api/hospitals');
+    if (list && list.length > 0) {
+      hospitalsList = list;
+      const select = document.getElementById('destination-hospital');
+      if (select) {
+        select.innerHTML = '';
+        list.forEach(h => {
+          const opt = document.createElement('option');
+          opt.value = h.id;
+          opt.innerText = `🏥 ${h.name} (${h.available_beds} beds free)`;
+          select.appendChild(opt);
+        });
+      }
+    }
+  } catch (err) {
+    console.error('Failed to load hospitals list:', err);
+  }
+}
+
+async function previewCalculatedRoute() {
+  const select = document.getElementById('destination-hospital');
+  const hospId = select ? select.value : 'hosp-01';
+  const hosp = hospitalsList.find(h => h.id === hospId) || hospitalsList[0] || {
+    name: 'GMC Hospital Apex Trauma Center',
+    latitude: 21.1306,
+    longitude: 79.0963,
+  };
+
+  const summaryEl = document.getElementById('route-summary-box');
+  if (summaryEl) {
+    summaryEl.innerHTML = '🔄 Finding optimal road route via real-world routing engine...';
+  }
+
+  try {
+    const res = await apiRequest(`/api/routes/directions?origin_lat=${currentOrigin.lat}&origin_lng=${currentOrigin.lng}&dest_lat=${hosp.latitude}&dest_lng=${hosp.longitude}`);
+    if (res && res.coordinates && res.coordinates.length > 0) {
+      dynamicRouteWaypoints = res.coordinates.map((pt, idx) => ({
+        lat: pt[0],
+        lng: pt[1],
+        speed: 55 + Math.floor(Math.sin(idx) * 10),
+      }));
+
+      // Render Hospital Marker
+      const hospIcon = L.divIcon({
+        html: `<div style="background:#0284c7;color:#fff;border-radius:8px;padding:4px 8px;font-weight:700;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,0.2);display:flex;align-items:center;gap:4px;">🏥 ${hosp.name.toUpperCase()}</div>`,
+        className: '',
+        iconSize: [210, 30],
+        iconAnchor: [105, 15]
+      });
+      if (!hospitalMarker) {
+        hospitalMarker = L.marker([hosp.latitude, hosp.longitude], { icon: hospIcon }).addTo(map);
+      } else {
+        hospitalMarker.setLatLng([hosp.latitude, hosp.longitude]);
+        hospitalMarker.setIcon(hospIcon);
+      }
+      hospitalMarker.bindPopup(`<strong>${hosp.name}</strong><br>Receiving Facility`);
+
+      // Update Polyline
+      if (routePolyline) {
+        map.removeLayer(routePolyline);
+      }
+      routePolyline = L.polyline(res.coordinates, {
+        color: '#e11d48',
+        weight: 5,
+        opacity: 0.85,
+        dashArray: '8, 8'
+      }).addTo(map);
+
+      map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });
+
+      const minEst = Math.round(res.duration_seconds / 60);
+      const sigsCount = res.corridor_signals ? res.corridor_signals.length : 0;
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <strong>🛣️ Real Road Route (${res.provider})</strong><br>
+          Distance: <strong>${res.distance_km} km</strong> &bull; ETA: <strong>${minEst} min</strong> &bull; Corridor Intersections: <strong>${sigsCount}</strong>
+        `;
+      }
+    }
+  } catch (err) {
+    console.error('Route calculation error:', err);
+    if (summaryEl) {
+      summaryEl.innerHTML = '⚠️ Using city arterial highway corridor.';
+    }
+  }
 }
 
 async function loadSignals() {
@@ -126,7 +204,6 @@ function updateSignalsDisplay(signals) {
   listEl.innerHTML = '';
 
   signals.forEach((sig) => {
-    // Update map marker
     const color = sig.phase === 'GREEN' ? '#10b981' : (sig.phase === 'YELLOW' ? '#f59e0b' : '#ef4444');
     if (!signalMarkers[sig.id]) {
       const icon = L.divIcon({
@@ -145,7 +222,6 @@ function updateSignalsDisplay(signals) {
       }
     }
 
-    // List item
     const dotClass = sig.phase === 'GREEN' ? 'dot-green' : (sig.phase === 'YELLOW' ? 'dot-yellow' : 'dot-red');
     const item = document.createElement('div');
     item.className = 'signal-step-pill';
@@ -182,20 +258,35 @@ async function checkActiveTrip() {
 
 async function startNewRun() {
   const emergencyType = document.getElementById('emergency-type').value;
+  const destinationHospitalId = document.getElementById('destination-hospital')?.value || 'hosp-01';
+
   try {
     const res = await apiRequest('/api/trips/start', {
       method: 'POST',
       body: JSON.stringify({
         vehicle_id: 'veh-101',
-        destination_hospital_id: 'hosp-01',
-        emergency_type: emergencyType
+        destination_hospital_id: destinationHospitalId,
+        emergency_type: emergencyType,
+        origin_lat: currentOrigin.lat,
+        origin_lng: currentOrigin.lng,
       })
     });
     if (res && res.status === 'ok') {
       currentTrip = { id: res.trip_id, trip_code: res.trip_code };
-      showToast(`Emergency run ${res.trip_code} started!`, 'success');
+      showToast(`Emergency run ${res.trip_code} initiated! Routing via ${res.routing_provider || 'OSRM'}`, 'success');
       setCockpitActive(true);
       document.getElementById('trip-code-display').innerText = res.trip_code;
+      document.getElementById('eta-display').innerText = Math.round(res.eta_seconds / 60) + ' min';
+      document.getElementById('dist-display').innerText = res.distance_km + ' km';
+
+      if (res.route_coordinates && res.route_coordinates.length > 0) {
+        dynamicRouteWaypoints = res.route_coordinates.map((pt, idx) => ({
+          lat: pt[0],
+          lng: pt[1],
+          speed: 60 + Math.floor(Math.sin(idx) * 8),
+        }));
+      }
+
       waypointIndex = 0;
       startGpsSim();
       if (!sirenActive) toggleSiren();
@@ -224,17 +315,21 @@ async function requestEmergencyCorridor() {
 
 function startGpsSim() {
   if (simInterval) clearInterval(simInterval);
+  const waypoints = (dynamicRouteWaypoints && dynamicRouteWaypoints.length > 0)
+    ? dynamicRouteWaypoints
+    : [currentOrigin];
+
   simInterval = setInterval(async () => {
     if (!currentTrip) return;
-    waypointIndex = (waypointIndex + 1) % routeWaypoints.length;
-    const pt = routeWaypoints[waypointIndex];
+    waypointIndex = (waypointIndex + 1) % waypoints.length;
+    const pt = waypoints[waypointIndex];
 
     // Update marker
     ambulanceMarker.setLatLng([pt.lat, pt.lng]);
     map.panTo([pt.lat, pt.lng]);
 
     // Speed fluctuation
-    const currentSpeed = pt.speed + Math.floor(Math.random() * 8 - 4);
+    const currentSpeed = (pt.speed || 60) + Math.floor(Math.random() * 6 - 3);
     document.getElementById('speed-num').innerText = currentSpeed;
 
     // Post to backend
@@ -255,7 +350,7 @@ function startGpsSim() {
         }
       }
     } catch (e) {}
-  }, 3000);
+  }, 2500);
 }
 
 function stopGpsSim() {
@@ -277,6 +372,7 @@ async function completeRun() {
       document.getElementById('btn-corridor').classList.remove('active');
       document.getElementById('corridor-status-text').innerText = 'REQUEST PRIORITY CORRIDOR';
       if (sirenActive) toggleSiren();
+      await previewCalculatedRoute();
     }
   } catch (err) {
     console.error(err);

@@ -132,3 +132,35 @@ def test_websocket_ping_pong():
         resp = ws.receive_text()
         data = json.loads(resp)
         assert data.get("event") == "pong"
+
+
+def test_real_world_routing_engine():
+    # 1. Test hospitals list
+    r = client.get("/api/hospitals")
+    assert r.status_code == 200
+    hospitals = r.json()
+    assert len(hospitals) >= 5
+    gmc = next(h for h in hospitals if "GMC" in h["name"])
+    assert gmc["latitude"] > 20.0
+    assert gmc["longitude"] > 78.0
+
+    # 2. Test directions endpoint
+    r = client.get(
+        f"/api/routes/directions?origin_lat=21.1090&origin_lng=79.0645&dest_lat={gmc['latitude']}&dest_lng={gmc['longitude']}"
+    )
+    assert r.status_code == 200
+    route = r.json()
+    assert "coordinates" in route
+    assert len(route["coordinates"]) >= 2
+    assert route["distance_km"] > 0
+    assert route["duration_seconds"] > 0
+
+    # 3. Test route calculation endpoint with hospital_id
+    r = client.post(
+        "/api/routes/calculate",
+        json={"origin_lat": 21.1090, "origin_lng": 79.0645, "hospital_id": gmc["id"]},
+    )
+    assert r.status_code == 200
+    calc_route = r.json()
+    assert len(calc_route["coordinates"]) >= 2
+    assert "corridor_signals" in calc_route

@@ -37,15 +37,18 @@
         Need an official account? <a href="/register" style="color: #2563eb; font-weight: 600; text-decoration: none;">Register here</a>
       </div>
 
-      <!-- 1-Click Fast Role Switcher -->
-      <div class="demo-roles-card">
-        <div class="demo-roles-title">⚡ Instant Demo 1-Click Role Login</div>
-        <div class="demo-pills">
-          <button type="button" class="demo-pill pill-amb" onclick="quickRoleLogin('ambulance')">🚑 Ambulance Medic</button>
-          <button type="button" class="demo-pill pill-hosp" onclick="quickRoleLogin('hospital')">🏥 Hospital Staff</button>
-          <button type="button" class="demo-pill pill-ops" onclick="quickRoleLogin('control_room')">🚦 Control Room</button>
-          <button type="button" class="demo-pill pill-off" onclick="quickRoleLogin('officer')">👮 Field Officer</button>
-          <button type="button" class="demo-pill pill-adm" onclick="quickRoleLogin('admin')">🛡️ System Admin</button>
+      <!-- Authorized Agency Credentials Directory -->
+      <div class="demo-roles-card" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:1rem; margin-top:1.5rem;">
+        <div style="font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0.6rem; display:flex; justify-content:space-between; align-items:center;">
+          <span>Registered Agency Personnel</span>
+          <span style="color:#10b981; font-weight:600;">● Verified Status</span>
+        </div>
+        <div class="demo-pills" style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+          <button type="button" class="demo-pill pill-amb" onclick="fillAndLogin('medic.rodriguez@ems.city', 'Medic@1234')">🚑 108 EMS Medic</button>
+          <button type="button" class="demo-pill pill-hosp" onclick="fillAndLogin('nurse@generalhospital.org', 'Hospital@1234')">🏥 GMC Triage Nurse</button>
+          <button type="button" class="demo-pill pill-ops" onclick="fillAndLogin('operator@traffic.gov', 'Traffic@1234')">🚦 NMC Traffic Operator</button>
+          <button type="button" class="demo-pill pill-off" onclick="fillAndLogin('officer.davis@metro.police', 'Officer@1234')">👮 Patrol Officer</button>
+          <button type="button" class="demo-pill pill-adm" onclick="fillAndLogin('admin@nexgen.gov', 'Admin@1234')">🛡️ Administrator</button>
         </div>
       </div>
     </div>
@@ -55,6 +58,12 @@
 
   <script src="/static/js/api.js"></script>
   <script>
+    async function fillAndLogin(email, pass) {
+      document.getElementById('email').value = email;
+      document.getElementById('password').value = pass;
+      document.getElementById('login-form').dispatchEvent(new Event('submit'));
+    }
+
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('email').value.trim();
@@ -63,7 +72,7 @@
       
       try {
         btn.disabled = true;
-        btn.innerText = 'Authenticating...';
+        btn.innerText = 'Authenticating Credentials...';
         const res = await apiRequest('/api/auth/login', {
           method: 'POST',
           body: JSON.stringify({ email, password })

@@ -60,6 +60,7 @@ from nexgen.services.supabase_sync import (
     stop_supabase_sync_worker,
     queue_supabase_write,
 )
+from nexgen.services.routing import calculate_emergency_route, filter_corridor_signals
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("nexgen.api")
@@ -129,10 +130,20 @@ class RegisterRequest(BaseModel):
     badge_number: Optional[str] = None
 
 
+class RouteRequest(BaseModel):
+    origin_lat: float
+    origin_lng: float
+    destination_lat: Optional[float] = None
+    destination_lng: Optional[float] = None
+    hospital_id: Optional[str] = None
+
+
 class TripStartRequest(BaseModel):
     vehicle_id: str
     destination_hospital_id: str
     emergency_type: str = "TRAUMA"  # CARDIAC, TRAUMA, STROKE, RESPIRATORY, CRITICAL
+    origin_lat: Optional[float] = None
+    origin_lng: Optional[float] = None
 
 
 class GPSUpdateRequest(BaseModel):
@@ -467,6 +478,72 @@ async def list_trips(db: Session = Depends(get_db)):
     return res
 
 
+@app.get("/api/hospitals")
+async def get_all_hospitals(db: Session = Depends(get_db)):
+    hospitals = db.query(Hospital).all()
+    return [
+        {
+            "id": h.id,
+            "name": h.name,
+            "address": h.address,
+            "latitude": h.latitude,
+            "longitude": h.longitude,
+            "trauma_level": h.trauma_level,
+            "total_beds": h.total_beds,
+            "available_beds": h.available_beds,
+            "icu_beds": h.icu_beds,
+            "status": h.status,
+        }
+        for h in hospitals
+    ]
+
+
+@app.post("/api/routes/calculate")
+async def calculate_route_endpoint(req: RouteRequest, db: Session = Depends(get_db)):
+    dest_lat = req.destination_lat
+    dest_lng = req.destination_lng
+
+    if req.hospital_id:
+        hosp = db.query(Hospital).filter(Hospital.id == req.hospital_id).first()
+        if hosp:
+            dest_lat = hosp.latitude
+            dest_lng = hosp.longitude
+
+    if dest_lat is None or dest_lng is None:
+        raise HTTPException(status_code=400, detail="Destination coordinates or hospital_id required.")
+
+    route = await calculate_emergency_route(req.origin_lat, req.origin_lng, dest_lat, dest_lng)
+    all_signals = db.query(Signal).all()
+    corridor_sigs = filter_corridor_signals(route["coordinates"], all_signals)
+    route["corridor_signals"] = corridor_sigs
+    return route
+
+
+@app.get("/api/routes/directions")
+async def get_route_directions(
+    origin_lat: float = Query(...),
+    origin_lng: float = Query(...),
+    dest_lat: Optional[float] = Query(None),
+    dest_lng: Optional[float] = Query(None),
+    hospital_id: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
+    if hospital_id:
+        hosp = db.query(Hospital).filter(Hospital.id == hospital_id).first()
+        if hosp:
+            dest_lat = hosp.latitude
+            dest_lng = hosp.longitude
+
+    if dest_lat is None or dest_lng is None:
+        raise HTTPException(status_code=400, detail="Destination coordinates or hospital_id required.")
+
+    route = await calculate_emergency_route(origin_lat, origin_lng, dest_lat, dest_lng)
+    all_signals = db.query(Signal).all()
+    corridor_sigs = filter_corridor_signals(route["coordinates"], all_signals)
+    route["corridor_signals"] = corridor_sigs
+    return route
+
+
 @app.post("/api/trips/start")
 async def start_trip(
     req: TripStartRequest,
@@ -475,15 +552,21 @@ async def start_trip(
 ):
     veh = db.query(Vehicle).filter(Vehicle.id == req.vehicle_id).first()
     if not veh:
-        # Fallback to first vehicle
         veh = db.query(Vehicle).first()
     hosp = db.query(Hospital).filter(Hospital.id == req.destination_hospital_id).first()
     if not hosp:
         hosp = db.query(Hospital).first()
 
     code = f"TRIP-{datetime.now().strftime('%H%M%S')}"
-    start_lat = 21.1090
-    start_lng = 79.0645
+    start_lat = req.origin_lat if req.origin_lat is not None else 21.1090
+    start_lng = req.origin_lng if req.origin_lng is not None else 79.0645
+
+    # Compute real road route from origin to destination hospital
+    route_data = await calculate_emergency_route(start_lat, start_lng, hosp.latitude, hosp.longitude)
+    real_distance_km = route_data.get("distance_km", 3.5)
+    real_eta_seconds = route_data.get("duration_seconds", 360)
+    route_coordinates = route_data.get("coordinates", [])
+    route_steps = route_data.get("steps", [])
 
     trip = Trip(
         trip_code=code,
@@ -493,8 +576,8 @@ async def start_trip(
         destination_hospital_id=hosp.id,
         status="ACTIVE",
         priority_corridor_active=True,
-        eta_seconds=360,
-        distance_km=3.2,
+        eta_seconds=real_eta_seconds,
+        distance_km=real_distance_km,
         current_lat=start_lat,
         current_lng=start_lng,
         speed_kmh=58.0,
@@ -504,9 +587,13 @@ async def start_trip(
     db.commit()
     db.refresh(trip)
 
-    # Automatically activate green priority along corridor signals
-    signals = db.query(Signal).all()
-    for sig in signals:
+    # Automatically activate green wave preemption along corridor signals
+    all_signals = db.query(Signal).all()
+    corridor_sigs = filter_corridor_signals(route_coordinates, all_signals, max_distance_meters=450.0)
+    corridor_sig_ids = {s["id"] for s in corridor_sigs}
+    targets = [s for s in all_signals if s.id in corridor_sig_ids] if corridor_sig_ids else all_signals
+
+    for sig in targets:
         sig.priority_status = "ACTIVE"
         sig.current_phase = "GREEN"
         sig.phase_seconds_remaining = 60
@@ -520,7 +607,7 @@ async def start_trip(
         "TRIP_STARTED",
         "TRIP",
         trip.id,
-        f"Trip {code} started. Emergency Type: {req.emergency_type}, Dest: {hosp.name}. Priority corridor activated.",
+        f"Trip {code} started. Emergency Type: {req.emergency_type}, Dest: {hosp.name}. Route distance: {real_distance_km}km via {route_data.get('provider')}.",
     )
 
     # Queue cloud sync to Supabase
@@ -541,7 +628,7 @@ async def start_trip(
         "speed_kmh": trip.speed_kmh,
     })
 
-    # Broadcast to all dashboards (Ambulance, Hospital, Control Room, Officer)
+    # Broadcast to all connected operations dashboards
     await ws_manager.broadcast("trip_started", {
         "trip_id": trip.id,
         "trip_code": code,
@@ -552,6 +639,8 @@ async def start_trip(
         "distance_km": trip.distance_km,
         "current_lat": start_lat,
         "current_lng": start_lng,
+        "route_coordinates": route_coordinates,
+        "corridor_signals": [s.signal_code for s in targets],
     })
 
     return {
@@ -560,7 +649,12 @@ async def start_trip(
         "trip_code": code,
         "vehicle_code": veh.vehicle_code,
         "hospital_name": hosp.name,
+        "distance_km": trip.distance_km,
         "eta_seconds": trip.eta_seconds,
+        "route_coordinates": route_coordinates,
+        "route_steps": route_steps,
+        "routing_provider": route_data.get("provider", "OSRM"),
+        "corridor_signals": [s.signal_code for s in targets],
     }
 
 

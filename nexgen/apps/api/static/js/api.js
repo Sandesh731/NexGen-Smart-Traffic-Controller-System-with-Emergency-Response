@@ -93,7 +93,7 @@ function initLiveWebSocket(handlers = {}) {
       retryCount = 0;
       const statusEl = document.getElementById('ws-status-badge');
       if (statusEl) {
-        statusEl.innerHTML = '<span class="live-indicator"></span> LIVE SIMULATOR';
+        statusEl.innerHTML = '<span class="live-indicator"></span> NETWORK LIVE';
         statusEl.style.color = '#10b981';
       }
     };
