@@ -123,17 +123,140 @@
         </div>
       </div>
 
-      <!-- History View Sub-Tabs -->
-      <div style="display:flex; gap:0.5rem; border-bottom:1px solid #e2e8f0; margin-bottom:1rem; padding-bottom:0.25rem;">
-        <button id="tab-btn-trips" class="btn btn-sm btn-primary" onclick="switchHistoryTab('trips')">🚑 Emergency Runs</button>
+      <!-- History & Operational View Sub-Tabs -->
+      <div style="display:flex; gap:0.4rem; border-bottom:1px solid #e2e8f0; margin-bottom:1rem; padding-bottom:0.25rem; flex-wrap:wrap;">
+        <button id="tab-btn-map" class="btn btn-sm btn-primary" onclick="switchHistoryTab('map')">🗺️ Live City Grid Map</button>
+        <button id="tab-btn-hospitals" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('hospitals')">🏥 Nagpur Hospitals (15)</button>
+        <button id="tab-btn-personnel" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('personnel')">👥 Operational Personnel</button>
+        <button id="tab-btn-officers" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('officers')">👮 Traffic Police Patrols</button>
+        <button id="tab-btn-signals" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('signals')">🚦 Traffic Signals (12)</button>
+        <button id="tab-btn-trips" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('trips')">🚑 Emergency Runs</button>
         <button id="tab-btn-audit" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('audit')">📜 Audit Trail</button>
-        <button id="tab-btn-signals" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('signals')">🚦 Signal Overrides</button>
         <button id="tab-btn-incidents" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('incidents')">⚠️ Field Incidents</button>
-        <button id="tab-btn-cloud" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('cloud')">☁️ Cloud Schema Diagnostics</button>
+        <button id="tab-btn-cloud" class="btn btn-sm btn-secondary" onclick="switchHistoryTab('cloud')">☁️ Cloud Schema</button>
+      </div>
+
+      <!-- Tab Content: Live Command Map -->
+      <div id="history-tab-map">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+          <div style="font-size:0.8rem; color:#475569;">
+            Real-time multi-agency spatial telemetry &bull; Nagpur Municipal Corporation Jurisdiction
+          </div>
+          <div style="display:flex; gap:0.6rem; font-size:0.75rem;">
+            <span>🚑 Ambulance</span>
+            <span>👮 Police Patrol</span>
+            <span>🚦 Signal</span>
+            <span>🏥 Hospital</span>
+          </div>
+        </div>
+        <div id="admin-live-map" style="height:420px; border-radius:var(--radius-md); border:1px solid #cbd5e1; margin-bottom:0.5rem;"></div>
+      </div>
+
+      <!-- Tab Content: Nagpur Hospitals Directory -->
+      <div id="history-tab-hospitals" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; align-items:center;">
+          <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Nagpur Premier Emergency Trauma &amp; Multispecialty Hospitals</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadAdminDirectory()">🔄 Refresh Directory</button>
+        </div>
+        <div style="max-height: 400px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Hospital Facility</th>
+                <th>Address / Sector</th>
+                <th>Trauma Level</th>
+                <th>Total Beds</th>
+                <th>Available Beds</th>
+                <th>ICU Beds</th>
+                <th>Receiving Status</th>
+                <th>Manage</th>
+              </tr>
+            </thead>
+            <tbody id="directory-hospitals-body">
+              <tr><td colspan="8" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading Nagpur hospital network...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Operational Personnel -->
+      <div id="history-tab-personnel" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; align-items:center;">
+          <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Active Agency Personnel &amp; Operational Credentials</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadAdminDirectory()">🔄 Refresh Personnel</button>
+        </div>
+        <div style="max-height: 400px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Personnel Name &amp; Email</th>
+                <th>Role &amp; Jurisdiction</th>
+                <th>Organization</th>
+                <th>Badge Number</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="directory-personnel-body">
+              <tr><td colspan="5" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading operational personnel...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Traffic Police Patrols -->
+      <div id="history-tab-officers" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; align-items:center;">
+          <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Active Traffic Police Patrol Units &amp; Live Telemetry</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadAdminDirectory()">🔄 Refresh Patrols</button>
+        </div>
+        <div style="max-height: 400px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Patrol Callsign</th>
+                <th>Officer In-Charge</th>
+                <th>Badge ID</th>
+                <th>Assigned Sector</th>
+                <th>Current Status</th>
+                <th>Live Coordinates</th>
+                <th>Speed</th>
+              </tr>
+            </thead>
+            <tbody id="directory-officers-body">
+              <tr><td colspan="7" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading traffic police units...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Traffic Signals -->
+      <div id="history-tab-signals" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; align-items:center;">
+          <div style="font-size:0.85rem; font-weight:700; color:#0f172a;">Nagpur Municipal Arterial Smart Traffic Signals</div>
+          <button class="btn btn-secondary btn-sm" onclick="loadAdminDirectory()">🔄 Refresh Signals</button>
+        </div>
+        <div style="max-height: 400px; overflow-y: auto;">
+          <table class="adm-table" style="font-size:0.8rem;">
+            <thead>
+              <tr>
+                <th>Signal Code</th>
+                <th>Intersection Name</th>
+                <th>Cycle Time</th>
+                <th>Current Phase</th>
+                <th>Countdown</th>
+                <th>Priority Status</th>
+                <th>Manual Override</th>
+              </tr>
+            </thead>
+            <tbody id="directory-signals-body">
+              <tr><td colspan="7" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading traffic intersections...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Tab Content: Trips History -->
-      <div id="history-tab-trips">
+      <div id="history-tab-trips" style="display:none;">
         <div style="max-height: 340px; overflow-y: auto;">
           <table class="adm-table" style="font-size:0.8rem;">
             <thead>
@@ -175,27 +298,6 @@
             </thead>
             <tbody id="history-audit-body">
               <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading audit history...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab Content: Signals History -->
-      <div id="history-tab-signals" style="display:none;">
-        <div style="max-height: 340px; overflow-y: auto;">
-          <table class="adm-table" style="font-size:0.8rem;">
-            <thead>
-              <tr>
-                <th>Requested At</th>
-                <th>Signal ID</th>
-                <th>Associated Trip</th>
-                <th>Preemption State</th>
-                <th>Activated At</th>
-                <th>Restored At</th>
-              </tr>
-            </thead>
-            <tbody id="history-signals-body">
-              <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#94a3b8;">Loading signal history...</td></tr>
             </tbody>
           </table>
         </div>
@@ -276,6 +378,36 @@
       <div id="modal-map" style="height:420px; border-radius:var(--radius-md); border:1px solid #cbd5e1; margin-bottom:1rem;"></div>
       <div id="modal-trip-details" style="font-size:0.85rem; color:#475569; background:#f8fafc; padding:0.75rem 1rem; border-radius:var(--radius-md);">
         <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Hospital Bed Quick Update Modal -->
+  <div id="hospital-edit-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
+    <div style="background:#ffffff; border-radius:var(--radius-lg); max-width:480px; width:100%; padding:1.5rem; box-shadow:var(--shadow-xl);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem;">
+        <h3 id="edit-hosp-title" style="font-size:1.1rem; font-weight:800; color:#0f172a; margin:0;">Update Hospital Beds</h3>
+        <button class="btn btn-secondary btn-sm" onclick="closeHospitalEditModal()">✕</button>
+      </div>
+      <input type="hidden" id="edit-hosp-id">
+      <div style="margin-bottom:1rem;">
+        <label class="form-label">Available Emergency Beds</label>
+        <input type="number" id="edit-hosp-avail" class="form-input" min="0">
+      </div>
+      <div style="margin-bottom:1rem;">
+        <label class="form-label">Available ICU Beds</label>
+        <input type="number" id="edit-hosp-icu" class="form-input" min="0">
+      </div>
+      <div style="margin-bottom:1.25rem;">
+        <label class="form-label">Triage Receiving Status</label>
+        <select id="edit-hosp-status" class="form-select">
+          <option value="RECEIVING">RECEIVING (Accepting All Emergencies)</option>
+          <option value="DIVERTING">DIVERTING (Trauma Capacity Reached)</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button class="btn btn-secondary" onclick="closeHospitalEditModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="submitHospitalBedUpdate()" style="background:#0284c7;">Save &amp; Broadcast</button>
       </div>
     </div>
   </div>

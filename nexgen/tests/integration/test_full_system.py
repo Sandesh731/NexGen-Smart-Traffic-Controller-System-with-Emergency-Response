@@ -164,3 +164,63 @@ def test_real_world_routing_engine():
     calc_route = r.json()
     assert len(calc_route["coordinates"]) >= 2
     assert "corridor_signals" in calc_route
+
+
+def test_nagpur_comprehensive_hospitals_and_bed_update():
+    r = client.get("/api/hospitals")
+    assert r.status_code == 200
+    hospitals = r.json()
+    assert len(hospitals) >= 15, f"Expected 15 hospitals, got {len(hospitals)}"
+
+    # Check premier facilities
+    names = [h["name"] for h in hospitals]
+    assert any("AIIMS" in n for n in names)
+    assert any("Kingsway" in n for n in names)
+    assert any("Wockhardt" in n for n in names)
+    assert any("Orange City" in n for n in names)
+
+    # Test PUT update hospital beds
+    hosp_id = hospitals[0]["id"]
+    r_put = client.put(
+        f"/api/hospitals/{hosp_id}",
+        json={"available_beds": 29, "icu_beds": 9, "status": "RECEIVING"}
+    )
+    assert r_put.status_code == 200
+    assert r_put.json()["available_beds"] == 29
+
+
+def test_diverse_signals_and_officers_tracking():
+    # 1. Signals with varied cycle times
+    r_sig = client.get("/api/signals")
+    assert r_sig.status_code == 200
+    signals = r_sig.json()
+    assert len(signals) >= 12, f"Expected at least 12 signals, got {len(signals)}"
+
+    # 2. Officer active patrols
+    r_off = client.get("/api/officers")
+    assert r_off.status_code == 200
+    officers = r_off.json()
+    assert len(officers) >= 2
+    assert officers[0]["badge_number"] == "NPD-9142"
+
+    # 3. Officer live GPS beacon
+    r_gps = client.post(
+        "/api/officer/gps",
+        json={"latitude": 21.1458, "longitude": 79.0825, "speed_kmh": 35.0, "heading_deg": 180.0}
+    )
+    assert r_gps.status_code == 200
+    assert r_gps.json()["status"] == "ok"
+
+
+def test_unified_admin_directory():
+    r = client.get("/api/admin/directory")
+    assert r.status_code == 200
+    dir_data = r.json()
+    assert "users" in dir_data
+    assert "hospitals" in dir_data
+    assert "signals" in dir_data
+    assert "officers" in dir_data
+    assert len(dir_data["hospitals"]) >= 15
+    assert len(dir_data["signals"]) >= 12
+    assert len(dir_data["officers"]) >= 2
+

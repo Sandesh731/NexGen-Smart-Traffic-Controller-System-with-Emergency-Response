@@ -84,16 +84,13 @@ function initMap() {
 
   ambulanceMarker.on('dragend', function (e) {
     const coord = e.target.getLatLng();
-    currentOrigin = { lat: coord.lat, lng: coord.lng };
-    previewCalculatedRoute();
+    setPickupLocation(coord.lat, coord.lng, `Pin (${coord.lat.toFixed(4)}, ${coord.lng.toFixed(4)})`);
   });
 
   // Map click to place pickup position
   map.on('click', (e) => {
     if (!currentTrip) {
-      currentOrigin = { lat: e.latlng.lat, lng: e.latlng.lng };
-      ambulanceMarker.setLatLng(e.latlng);
-      previewCalculatedRoute();
+      setPickupLocation(e.latlng.lat, e.latlng.lng, `Pin (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`);
     }
   });
 }
@@ -321,8 +318,13 @@ function startGpsSim() {
 
   simInterval = setInterval(async () => {
     if (!currentTrip) return;
+    const prevIdx = waypointIndex;
     waypointIndex = (waypointIndex + 1) % waypoints.length;
     const pt = waypoints[waypointIndex];
+    const prevPt = waypoints[prevIdx] || pt;
+
+    // Calculate heading angle
+    const heading = Math.round((Math.atan2(pt.lng - prevPt.lng, pt.lat - prevPt.lat) * 180 / Math.PI + 360) % 360);
 
     // Update marker
     ambulanceMarker.setLatLng([pt.lat, pt.lng]);
@@ -332,14 +334,15 @@ function startGpsSim() {
     const currentSpeed = (pt.speed || 60) + Math.floor(Math.random() * 6 - 3);
     document.getElementById('speed-num').innerText = currentSpeed;
 
-    // Post to backend
+    // Post to backend with sub 1-4s interval (1.6s real-time telemetry gap)
     try {
       const res = await apiRequest(`/api/trips/${currentTrip.id}/gps`, {
         method: 'POST',
         body: JSON.stringify({
           latitude: pt.lat,
           longitude: pt.lng,
-          speed_kmh: currentSpeed
+          speed_kmh: currentSpeed,
+          heading_deg: heading
         })
       });
       if (res) {
@@ -350,7 +353,7 @@ function startGpsSim() {
         }
       }
     } catch (e) {}
-  }, 2500);
+  }, 1600);
 }
 
 function stopGpsSim() {
@@ -395,3 +398,123 @@ function toggleSiren() {
     btn.innerHTML = '🚨 SIRENS MUTED';
   }
 }
+
+// Nagpur Landmark Database & Google Maps-style Location Picker
+const NAGPUR_LANDMARKS = [
+  { name: 'Sitabuldi Interchange & Metro', lat: 21.1458, lng: 79.0825 },
+  { name: 'Dharampeth / Law College Square', lat: 21.1420, lng: 79.0585 },
+  { name: 'Dr. Babasaheb Ambedkar Airport / MIHAN', lat: 21.0560, lng: 79.0280 },
+  { name: 'Sadar Residency Road / Central Point', lat: 21.1600, lng: 79.0830 },
+  { name: 'Chhatrapati Square / Ring Road', lat: 21.1090, lng: 79.0645 },
+  { name: 'Samvidhan Chowk / RBI Civil Lines', lat: 21.1526, lng: 79.0815 },
+  { name: 'Medical Square (GMC Emergency Gate)', lat: 21.1305, lng: 79.0960 },
+  { name: 'Lokmat Square / Wardha Road', lat: 21.1338, lng: 79.0772 },
+  { name: 'Rahate Colony Square / Wardha Rd', lat: 21.1215, lng: 79.0755 },
+  { name: 'Shankar Nagar Square / West Ambazari', lat: 21.1352, lng: 79.0562 },
+  { name: 'Panchsheel Square / Ramdaspeth', lat: 21.1405, lng: 79.0810 },
+  { name: 'Khamla Square / Deo Nagar', lat: 21.1155, lng: 79.0615 },
+  { name: 'Mankapur Sports Complex / Koradi Rd', lat: 21.1870, lng: 79.0750 },
+  { name: 'Trimurti Nagar Square / Ring Road', lat: 21.1120, lng: 79.0390 },
+  { name: 'Manewada Square / South Ring Road', lat: 21.1020, lng: 79.0980 },
+  { name: 'Pratap Nagar Square', lat: 21.1220, lng: 79.0520 },
+  { name: 'IT Park Gayatri Nagar / VNIT', lat: 21.1250, lng: 79.0510 },
+  { name: 'Futala Lake Road / Telangkhedi', lat: 21.1540, lng: 79.0430 }
+];
+
+let searchDebounce = null;
+
+function handleOriginSearch(query) {
+  clearTimeout(searchDebounce);
+  const container = document.getElementById('origin-search-suggestions');
+  if (!container) return;
+  const q = (query || '').trim().toLowerCase();
+  if (q.length < 2) {
+    container.style.display = 'none';
+    return;
+  }
+
+  searchDebounce = setTimeout(async () => {
+    // 1. Check local landmarks first
+    const localMatches = NAGPUR_LANDMARKS.filter(lm => lm.name.toLowerCase().includes(q));
+    
+    container.innerHTML = '';
+    localMatches.slice(0, 5).forEach(m => {
+      const item = document.createElement('div');
+      item.style.padding = '0.5rem 0.75rem';
+      item.style.cursor = 'pointer';
+      item.style.borderBottom = '1px solid #f1f5f9';
+      item.style.fontSize = '0.8rem';
+      item.innerHTML = `📍 <strong>${m.name}</strong> <span style="color:#64748b; font-size:0.7rem;">(${m.lat.toFixed(4)}, ${m.lng.toFixed(4)})</span>`;
+      item.onmousedown = () => {
+        setPickupLocation(m.lat, m.lng, m.name);
+        container.style.display = 'none';
+      };
+      container.appendChild(item);
+    });
+
+    if (localMatches.length > 0) {
+      container.style.display = 'block';
+    } else {
+      // Nominatim search fallback for Nagpur
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ', Nagpur')}&limit=4`);
+        const results = await resp.json();
+        if (results && results.length > 0) {
+          container.innerHTML = '';
+          results.forEach(r => {
+            const item = document.createElement('div');
+            item.style.padding = '0.5rem 0.75rem';
+            item.style.cursor = 'pointer';
+            item.style.borderBottom = '1px solid #f1f5f9';
+            item.style.fontSize = '0.8rem';
+            item.innerHTML = `📍 <strong>${r.display_name.split(',')[0]}</strong> <span style="color:#64748b; font-size:0.7rem;">(${parseFloat(r.lat).toFixed(4)}, ${parseFloat(r.lon).toFixed(4)})</span>`;
+            item.onmousedown = () => {
+              setPickupLocation(parseFloat(r.lat), parseFloat(r.lon), r.display_name.split(',')[0]);
+              container.style.display = 'none';
+            };
+            container.appendChild(item);
+          });
+          container.style.display = 'block';
+        } else {
+          container.style.display = 'none';
+        }
+      } catch (e) {
+        container.style.display = 'none';
+      }
+    }
+  }, 300);
+}
+
+function setPickupLocation(lat, lng, name) {
+  currentOrigin = { lat, lng };
+  if (ambulanceMarker) {
+    ambulanceMarker.setLatLng([lat, lng]);
+  }
+  if (map) {
+    map.panTo([lat, lng]);
+  }
+  const input = document.getElementById('origin-search-input');
+  if (input) input.value = name || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+  const disp = document.getElementById('origin-coord-display');
+  if (disp) disp.innerText = `${name || 'Custom Coordinates'} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+  previewCalculatedRoute();
+}
+
+function useDeviceGpsLocation() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPickupLocation(pos.coords.latitude, pos.coords.longitude, 'Live Device GPS');
+        showToast('Live device GPS coordinates locked.', 'success');
+      },
+      (err) => {
+        showToast('Device GPS unavailable. Using Nagpur central beacon.', 'info');
+        setPickupLocation(21.1090, 79.0645, 'Chhatrapati Sq Base');
+      },
+      { enableHighAccuracy: true, timeout: 5000 }
+    );
+  } else {
+    setPickupLocation(21.1090, 79.0645, 'Chhatrapati Sq Base');
+  }
+}
+

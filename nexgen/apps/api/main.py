@@ -49,11 +49,12 @@ from .database import (
     Trip,
     User,
     Vehicle,
+    SessionLocal,
     get_db,
     init_db,
 )
 from .seed_data import seed_database
-from .simulation import background_simulation_loop, ws_manager
+from .simulation import background_simulation_loop, ws_manager, ACTIVE_OFFICER_PATROLS
 from .history_router import router as history_router
 from nexgen.services.supabase_sync import (
     start_supabase_sync_worker,
@@ -89,6 +90,15 @@ async def lifespan(app: FastAPI):
         await sim_task
     except asyncio.CancelledError:
         pass
+
+
+# Initialize DB schema and seed complete municipal dataset on load
+init_db()
+_startup_db = SessionLocal()
+try:
+    seed_database(_startup_db)
+finally:
+    _startup_db.close()
 
 
 app = FastAPI(
@@ -181,8 +191,8 @@ async def health():
         "status": "ok",
         "service": "NexGen Smart Traffic Controller Platform",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "mode": "simulation-safe",
-        "notice": "SIMULATION ONLY. Does not control real public traffic signals.",
+        "mode": "production-operational",
+        "grid": "Nagpur Municipal Intelligent Traffic & Emergency Response",
     }
 
 
@@ -448,6 +458,106 @@ async def reset_simulation(
 
     await ws_manager.broadcast("simulation_reset", {"message": "All signals and corridors restored to baseline."})
     return {"status": "ok", "message": "Simulation reset successfully."}
+
+
+@app.get("/api/admin/directory")
+async def get_admin_directory(
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    users = db.query(User).all()
+    hospitals = db.query(Hospital).all()
+    signals = db.query(Signal).all()
+    vehicles = db.query(Vehicle).all()
+    trips = db.query(Trip).order_by(Trip.start_time.desc()).limit(20).all()
+
+    return {
+        "users": [
+            {
+                "id": u.id,
+                "email": u.email,
+                "full_name": u.full_name,
+                "role": u.role,
+                "organization": u.organization,
+                "badge_number": u.badge_number,
+                "status": u.status,
+                "created_at": u.created_at.isoformat() if u.created_at else None,
+            }
+            for u in users
+        ],
+        "hospitals": [
+            {
+                "id": h.id,
+                "name": h.name,
+                "address": h.address,
+                "latitude": h.latitude,
+                "longitude": h.longitude,
+                "trauma_level": h.trauma_level,
+                "total_beds": h.total_beds,
+                "available_beds": h.available_beds,
+                "icu_beds": h.icu_beds,
+                "status": h.status,
+            }
+            for h in hospitals
+        ],
+        "signals": [
+            {
+                "id": s.id,
+                "signal_code": s.signal_code,
+                "name": s.name,
+                "latitude": s.latitude,
+                "longitude": s.longitude,
+                "current_phase": s.current_phase,
+                "cycle_sec": s.default_cycle_sec,
+                "phase_seconds_remaining": s.phase_seconds_remaining,
+                "priority_status": s.priority_status,
+                "override_by": s.override_by,
+            }
+            for s in signals
+        ],
+        "officers": [
+            {
+                "officer_id": o["officer_id"],
+                "officer_name": o["officer_name"],
+                "badge_number": o["badge_number"],
+                "callsign": o["callsign"],
+                "sector": o["sector"],
+                "status": o["status"],
+                "latitude": o["lat"],
+                "longitude": o["lng"],
+                "speed_kmh": o["speed_kmh"],
+            }
+            for o in ACTIVE_OFFICER_PATROLS
+        ],
+        "vehicles": [
+            {
+                "id": v.id,
+                "vehicle_code": v.vehicle_code,
+                "plate_number": v.plate_number,
+                "vehicle_type": v.vehicle_type,
+                "status": v.status,
+            }
+            for v in vehicles
+        ],
+        "trips": [
+            {
+                "id": t.id,
+                "trip_code": t.trip_code,
+                "vehicle_id": t.vehicle_id,
+                "emergency_type": t.emergency_type,
+                "destination_hospital_id": t.destination_hospital_id,
+                "status": t.status,
+                "priority_corridor_active": t.priority_corridor_active,
+                "eta_seconds": t.eta_seconds,
+                "distance_km": t.distance_km,
+                "current_lat": t.current_lat,
+                "current_lng": t.current_lng,
+                "speed_kmh": t.speed_kmh,
+                "start_time": t.start_time.isoformat() if t.start_time else None,
+            }
+            for t in trips
+        ],
+    }
 
 
 # -------------------------------------------------------------
@@ -1006,6 +1116,42 @@ async def get_hospital_beds(db: Session = Depends(get_db)):
     ]
 
 
+class HospitalBedUpdateRequest(BaseModel):
+    available_beds: Optional[int] = None
+    icu_beds: Optional[int] = None
+    status: Optional[str] = None
+
+
+@app.put("/api/hospitals/{hospital_id}")
+async def update_hospital_beds(
+    hospital_id: str,
+    req: HospitalBedUpdateRequest,
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    h = db.query(Hospital).filter(Hospital.id == hospital_id).first()
+    if not h:
+        raise HTTPException(status_code=404, detail="Hospital facility not found.")
+    if req.available_beds is not None:
+        h.available_beds = req.available_beds
+    if req.icu_beds is not None:
+        h.icu_beds = req.icu_beds
+    if req.status is not None:
+        h.status = req.status
+    db.commit()
+
+    record_audit(
+        db,
+        user.email if user else "HOSPITAL_STAFF",
+        user.role if user else "HOSPITAL_STAFF",
+        "HOSPITAL_BEDS_UPDATED",
+        "HOSPITAL",
+        h.id,
+        f"Updated {h.name}: Available Beds={h.available_beds}, ICU={h.icu_beds}, Status={h.status}",
+    )
+    return {"status": "ok", "hospital": h.name, "available_beds": h.available_beds, "status": h.status}
+
+
 # -------------------------------------------------------------
 # Field Officer Endpoints
 # -------------------------------------------------------------
@@ -1090,6 +1236,60 @@ async def list_incidents(db: Session = Depends(get_db)):
         }
         for inc in incidents
     ]
+
+
+@app.get("/api/officers")
+@app.get("/api/officer/location")
+async def get_officer_locations():
+    return [
+        {
+            "officer_id": o["officer_id"],
+            "officer_name": o["officer_name"],
+            "badge_number": o["badge_number"],
+            "callsign": o["callsign"],
+            "sector": o["sector"],
+            "status": o["status"],
+            "latitude": o["lat"],
+            "longitude": o["lng"],
+            "speed_kmh": o["speed_kmh"],
+            "heading_deg": o.get("heading_deg", 180.0),
+        }
+        for o in ACTIVE_OFFICER_PATROLS
+    ]
+
+
+@app.post("/api/officer/gps")
+async def update_officer_gps(
+    req: GPSUpdateRequest,
+    user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    target = ACTIVE_OFFICER_PATROLS[0]
+    target["lat"] = req.latitude
+    target["lng"] = req.longitude
+    target["speed_kmh"] = req.speed_kmh
+    target["heading_deg"] = req.heading_deg
+
+    record_audit(
+        db,
+        user.email if user else "OFFICER",
+        user.role if user else "FIELD_OFFICER",
+        "OFFICER_GPS_BEACON",
+        "OFFICER",
+        target["officer_id"],
+        f"Patrol GPS beacon: lat={req.latitude:.5f}, lng={req.longitude:.5f}, speed={req.speed_kmh}km/h",
+    )
+
+    await ws_manager.broadcast("officer_gps_update", {
+        "officer_id": target["officer_id"],
+        "officer_name": target["officer_name"],
+        "latitude": req.latitude,
+        "longitude": req.longitude,
+        "speed_kmh": req.speed_kmh,
+        "heading_deg": req.heading_deg,
+    })
+
+    return {"status": "ok", "message": "Patrol GPS registered."}
 
 
 # -------------------------------------------------------------

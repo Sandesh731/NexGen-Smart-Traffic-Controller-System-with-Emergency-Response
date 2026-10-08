@@ -104,13 +104,13 @@
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
 }
 
-.demo-roles-card {
+.agency-roles-card, .demo-roles-card {
   margin-top: 1.75rem;
   padding-top: 1.5rem;
   border-top: 1px dashed #cbd5e1;
 }
 
-.demo-roles-title {
+.agency-roles-title, .demo-roles-title {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -120,14 +120,14 @@
   margin-bottom: 0.85rem;
 }
 
-.demo-pills {
+.agency-pills, .demo-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: center;
 }
 
-.demo-pill {
+.agency-pill, .demo-pill {
   padding: 0.45rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 700;
@@ -139,15 +139,15 @@
   transition: var(--transition);
 }
 
-.demo-pill:hover {
+.agency-pill:hover, .demo-pill:hover {
   background: #ffffff;
   border-color: #94a3b8;
   color: var(--text-primary);
   transform: translateY(-1px);
 }
 
-.demo-pill.pill-amb { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
-.demo-pill.pill-hosp { border-color: #bae6fd; background: #f0f9ff; color: #0284c7; }
-.demo-pill.pill-ops { border-color: #bfdbfe; background: #eff6ff; color: #2563eb; }
-.demo-pill.pill-off { border-color: #fde68a; background: #fefce8; color: #b45309; }
-.demo-pill.pill-adm { border-color: #ddd6fe; background: #f5f3ff; color: #6d28d9; }
+.agency-pill.pill-amb, .demo-pill.pill-amb { border-color: #fecaca; background: #fef2f2; color: #dc2626; }
+.agency-pill.pill-hosp, .demo-pill.pill-hosp { border-color: #bae6fd; background: #f0f9ff; color: #0284c7; }
+.agency-pill.pill-ops, .demo-pill.pill-ops { border-color: #bfdbfe; background: #eff6ff; color: #2563eb; }
+.agency-pill.pill-off, .demo-pill.pill-off { border-color: #fde68a; background: #fefce8; color: #b45309; }
+.agency-pill.pill-adm, .demo-pill.pill-adm { border-color: #ddd6fe; background: #f5f3ff; color: #6d28d9; }

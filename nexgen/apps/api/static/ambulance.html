@@ -51,6 +51,29 @@
           <div class="card-header">
             <h2 class="card-title">🚨 Initiate Emergency Run</h2>
           </div>
+
+          <!-- Google Maps Style Location Search & Selection -->
+          <div style="margin-bottom: 1.25rem;">
+            <label class="form-label" for="origin-search-input">📍 Origin / Pickup Location (Search or Click Map)</label>
+            <div style="position:relative;">
+              <input type="text" id="origin-search-input" class="form-input" style="font-weight:600; padding-right:2.5rem;" placeholder="Search Nagpur landmark or address (e.g. Dharampeth, Sitabuldi, Airport)..." oninput="handleOriginSearch(this.value)">
+              <button type="button" onclick="useDeviceGpsLocation()" title="Use Device GPS" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:1.1rem; padding:4px;">🎯</button>
+              <div id="origin-search-suggestions" style="display:none; position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid #cbd5e1; border-radius:0 0 8px 8px; z-index:1000; box-shadow:0 10px 15px -3px rgba(0,0,0,0.1); max-height:180px; overflow-y:auto;"></div>
+            </div>
+
+            <!-- Quick Landmark Chips -->
+            <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-top:0.45rem;">
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:0.2rem 0.5rem;" onclick="setPickupLocation(21.1458, 79.0825, 'Sitabuldi Interchange')">📍 Sitabuldi</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:0.2rem 0.5rem;" onclick="setPickupLocation(21.1420, 79.0585, 'Dharampeth / Law College')">📍 Dharampeth</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size:0.7rem 0.5rem;" onclick="setPickupLocation(21.0560, 79.0280, 'Nagpur Airport / MIHAN')">📍 Airport / MIHAN</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:0.2rem 0.5rem;" onclick="setPickupLocation(21.1600, 79.0830, 'Sadar Residency Rd')">📍 Sadar</button>
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size:0.7rem; padding:0.2rem 0.5rem;" onclick="setPickupLocation(21.1090, 79.0645, 'Chhatrapati Sq (Base)')">📍 Chhatrapati Sq</button>
+            </div>
+            <div id="origin-selected-label" style="font-size:0.75rem; color:#64748b; margin-top:0.35rem;">
+              Selected Origin: <strong id="origin-coord-display">Chhatrapati Sq, Wardha Road (21.1090, 79.0645)</strong>
+            </div>
+          </div>
+
           <div style="margin-bottom: 1.25rem;">
             <label class="form-label" for="emergency-type">Emergency Triage Category</label>
             <select id="emergency-type" class="form-select" style="font-weight: 600;">
@@ -61,14 +84,11 @@
               <option value="CRITICAL">⚠️ CODE RED: Mass Casualty Critical</option>
             </select>
           </div>
+
           <div style="margin-bottom: 1.25rem;">
-            <label class="form-label" for="destination-hospital">Destination Hospital Facility</label>
+            <label class="form-label" for="destination-hospital">Destination Hospital Facility (Nagpur Network)</label>
             <select id="destination-hospital" class="form-select" style="font-weight: 600;" onchange="previewCalculatedRoute()">
-              <option value="hosp-01">🏥 GMC Hospital & Apex Trauma Center (Medical Sq)</option>
-              <option value="hosp-02">🏥 Kingsway Multispecialty Hospital (Station Rd)</option>
-              <option value="hosp-03">🏥 AIIMS Nagpur Super Specialty Hospital (MIHAN)</option>
-              <option value="hosp-04">🏥 Wockhardt Super Speciality Hospital (Shankar Nagar)</option>
-              <option value="hosp-05">🏥 Alexis Multispeciality Hospital (Mankapur)</option>
+              <!-- Populated dynamically with all 15 premier hospitals -->
             </select>
             <div id="route-summary-box" style="margin-top:0.5rem; padding:0.6rem 0.8rem; background:#f0f9ff; border:1px solid #bae6fd; border-radius:var(--radius-md); font-size:0.8rem; color:#0369a1;">
               📍 Calculating optimal arterial route via OSRM...

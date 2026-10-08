@@ -22,6 +22,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     'signals_tick': (data) => {
       updateSignalPhases(data.signals);
     },
+    'officers_tick': (data) => {
+      updateOfficerPatrolMarkers(data.officers);
+    },
     'trip_started': (data) => {
       showAlertAmbulanceApproaching(data);
     },
@@ -59,8 +62,35 @@ function initOfficerMap() {
     iconSize: [34, 34],
     iconAnchor: [17, 17]
   });
-  officerMarker = L.marker([21.1305, 79.0850], { icon: offIcon }).addTo(officerMap);
-  officerMarker.bindPopup('<strong>Nagpur Police Patrol Unit NPD-9142</strong><br>Sector: Central / Wardha Road Corridor');
+  officerMarker = L.marker([21.1305, 79.0850], { icon: offIcon, draggable: true }).addTo(officerMap);
+  officerMarker.bindPopup('<strong>Nagpur Police Patrol Unit NPD-9142</strong><br>Sector: Central / Wardha Road Corridor<br><small>Drag to relocate patrol post</small>');
+
+  officerMarker.on('dragend', async (e) => {
+    const latlng = e.target.getLatLng();
+    try {
+      await apiRequest('/api/officer/gps', {
+        method: 'POST',
+        body: JSON.stringify({
+          latitude: latlng.lat,
+          longitude: latlng.lng,
+          speed_kmh: 32.0,
+          heading_deg: 180.0
+        })
+      });
+      showToast('Patrol post coordinates updated across city grid.', 'success');
+    } catch(err) {
+      console.error(err);
+    }
+  });
+}
+
+function updateOfficerPatrolMarkers(officers) {
+  if (!officerMap || !officers) return;
+  officers.forEach(o => {
+    if (o.badge_number === 'NPD-9142' && officerMarker) {
+      officerMarker.setLatLng([o.lat, o.lng]);
+    }
+  });
 }
 
 async function loadOfficerSignals() {
