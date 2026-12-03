@@ -12,10 +12,10 @@ services:
     environment:
       - APP_ENV=production
       - LOG_LEVEL=INFO
-      - SUPABASE_URL=${SUPABASE_URL:-https://dggxhpnyvhildunxrebo.supabase.co}
+      - SUPABASE_URL=${SUPABASE_URL:-}
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
       - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
-      - JWT_SECRET=${JWT_SECRET:-nexgen-production-secret-key-traffic-safety}
+      - JWT_SECRET=${JWT_SECRET:-}
       - AGENT_MODEL=gpt-4o-mini
     volumes:
       - nexgen_data:/app/data
